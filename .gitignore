@@ -12,6 +12,19 @@
 
 # testing
 /coverage
+/test/
+/tests/
+/__tests__/
+**/*.spec.ts
+**/*.spec.tsx
+**/*.test.ts
+**/*.test.tsx
+/test-results/
+/playwright-report/
+
+# local reports and working documents
+/docs/
+/qa-reports/
 
 # next.js
 /.next/

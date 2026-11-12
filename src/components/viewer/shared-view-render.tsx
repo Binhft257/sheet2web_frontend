@@ -3,6 +3,8 @@ import { TableIcon } from "@/src/components/common/icons";
 import type { ReactNode } from "react";
 import ViewerTable from "@/src/components/viewer/viewer-table";
 import type { ThemePreset } from "@/src/types/view";
+import type { GridLayout } from "@/src/types/grid-layout";
+import { VIEW_THEMES } from "@/src/lib/view-themes";
 import styles from "./published-view.module.css";
 
 export type ReloadMode = "manual" | "auto";
@@ -15,6 +17,7 @@ type SharedViewRenderProps = {
   headers: string[];
   rows: string[][];
   themePreset: ThemePreset;
+  gridLayout?: GridLayout | null;
   allowThemeSwitch?: boolean;
   onThemeChange?: (theme: ThemePreset) => void;
   reloadMode: ReloadMode;
@@ -32,13 +35,8 @@ type SharedViewRenderProps = {
   emptyTitle?: string;
   emptyDescription?: string;
   tableMaxHeightClassName?: string;
+  notice?: string;
 };
-
-const themeOptions: Array<{ value: ThemePreset; label: string }> = [
-  { value: "modern", label: "Modern" },
-  { value: "classic", label: "Classic" },
-  { value: "minimal", label: "Minimal" },
-];
 
 export default function SharedViewRender({
   headingLevel: Heading = "h1",
@@ -48,6 +46,7 @@ export default function SharedViewRender({
   headers,
   rows,
   themePreset,
+  gridLayout,
   allowThemeSwitch = false,
   onThemeChange,
   reloadMode,
@@ -65,6 +64,7 @@ export default function SharedViewRender({
   emptyTitle = "Chưa có dữ liệu để hiển thị",
   emptyDescription,
   tableMaxHeightClassName = "max-h-[calc(100vh-220px)]",
+  notice,
 }: SharedViewRenderProps) {
   const EmptyHeading = Heading === "h1" ? "h2" : "h3";
 
@@ -88,7 +88,7 @@ export default function SharedViewRender({
               role="group"
               aria-label="Giao diện bảng"
             >
-              {themeOptions.map(({ value, label }) => (
+              {VIEW_THEMES.map(({ value, label }) => (
                 <button
                   className={styles.choice}
                   key={value}
@@ -162,8 +162,14 @@ export default function SharedViewRender({
           </p>
         </div>
       </header>
+      {notice ? (
+        <p className="px-6 text-xs leading-6 text-muted" role="status">
+          {notice}
+        </p>
+      ) : null}
       {children ??
-        (rows.length === 0 ? (
+        (rows.length === 0 &&
+        !(gridLayout?.rowCount && gridLayout?.columnCount) ? (
           <div className={styles.empty}>
             <span className={styles.stateIcon}>
               <TableIcon />
@@ -176,6 +182,7 @@ export default function SharedViewRender({
             headers={headers}
             rows={rows}
             themePreset={themePreset}
+            gridLayout={gridLayout}
             tableMaxHeightClassName={tableMaxHeightClassName}
             caption={title}
           />

@@ -8,7 +8,9 @@ import SharedViewRender, {
 } from "@/src/components/viewer/shared-view-render";
 import { usePublishedView } from "@/src/hooks/viewer/use-published-view";
 import { ViewBySlugError } from "@/src/services/view.service";
-import type { ThemePreset, ViewJsonObject } from "@/src/types/view";
+import type { ThemePreset } from "@/src/types/view";
+import { getThemePreset } from "@/src/lib/view-themes";
+import { readLocalStorage, writeLocalStorage } from "@/src/lib/browser-storage";
 import AppLink from "@/src/components/app-link";
 import { WarningIcon } from "@/src/components/common/icons";
 import { SharedButton } from "@/src/components/share";
@@ -23,15 +25,6 @@ type PublishedViewPageProps = {
 const MIN_REFRESH_INTERVAL_SECONDS = 10;
 const DEFAULT_INTERVAL_SECONDS = 10;
 const INTERVAL_OPTIONS_SECONDS = [10, 30, 60, 120];
-
-function isThemePreset(value: unknown): value is ThemePreset {
-  return value === "modern" || value === "classic" || value === "minimal";
-}
-
-function getThemePreset(themeOverrideJson: ViewJsonObject | null | undefined) {
-  const preset = themeOverrideJson?.preset;
-  return isThemePreset(preset) ? preset : "modern";
-}
 
 function getErrorStatus(error: unknown) {
   if (error instanceof ViewBySlugError) {
@@ -116,7 +109,9 @@ function ErrorState({
       ? "Bạn không có quyền xem view này"
       : status === 404
         ? "View không tồn tại hoặc chưa được xuất bản"
-        : "Không thể tải view. Vui lòng thử lại sau.";
+        : status === 409
+          ? "Trang cần được cập nhật dữ liệu"
+          : "Không thể tải view. Vui lòng thử lại sau.";
 
   return (
     <ViewerShell>
@@ -125,6 +120,12 @@ function ErrorState({
           <WarningIcon />
         </span>
         <h1>{title}</h1>
+        {status === 409 ? (
+          <p className="mt-3 text-sm leading-6 text-muted">
+            Chủ sở hữu cần xuất bản lại trang để cập nhật dữ liệu và bố cục ô.
+            Sau đó bạn có thể thử tải lại.
+          </p>
+        ) : null}
         {status === 401 || status === 403 ? (
           <AppLink className="ui-button mt-6" href="/sign-in">
             Đăng nhập
@@ -158,7 +159,10 @@ export default function PublishedViewPage({
 }: PublishedViewPageProps) {
   const publishedViewQuery = usePublishedView(slug, shareToken);
   const { refetch } = publishedViewQuery;
-  const [selectedTheme, setSelectedTheme] = useState<ThemePreset | null>(null);
+  const [themeSelection, setThemeSelection] = useState<{
+    slug: string;
+    preset: ThemePreset;
+  } | null>(null);
   const [reloadMode, setReloadMode] = useState<ReloadMode>("manual");
   const [reloadIntervalSeconds, setReloadIntervalSeconds] = useState(
     DEFAULT_INTERVAL_SECONDS,
@@ -200,8 +204,8 @@ export default function PublishedViewPage({
     }
 
     const keys = getStorageKeys(slug);
-    const storedMode = window.localStorage.getItem(keys.mode);
-    const storedInterval = Number(window.localStorage.getItem(keys.interval));
+    const storedMode = readLocalStorage(keys.mode);
+    const storedInterval = Number(readLocalStorage(keys.interval));
 
     if (storedMode === "manual" || storedMode === "auto") {
       setReloadMode(storedMode);
@@ -221,7 +225,7 @@ export default function PublishedViewPage({
     }
 
     const keys = getStorageKeys(slug);
-    window.localStorage.setItem(keys.mode, reloadMode);
+    writeLocalStorage(keys.mode, reloadMode);
   }, [reloadMode, slug]);
 
   useEffect(() => {
@@ -230,7 +234,7 @@ export default function PublishedViewPage({
     }
 
     const keys = getStorageKeys(slug);
-    window.localStorage.setItem(keys.interval, String(reloadIntervalSeconds));
+    writeLocalStorage(keys.interval, String(reloadIntervalSeconds));
   }, [reloadIntervalSeconds, slug]);
 
   const safeInterval = useMemo(
@@ -285,7 +289,7 @@ export default function PublishedViewPage({
       <ErrorState
         status={errorStatus}
         isRetrying={publishedViewQuery.isFetching}
-        onRetry={canRetry ? retry : undefined}
+        onRetry={canRetry || errorStatus === 409 ? retry : undefined}
       />
     );
   }
@@ -293,7 +297,9 @@ export default function PublishedViewPage({
   const { view, snapshot } = publishedViewQuery.data;
   const ownerTheme = getThemePreset(view.themeOverrideJson);
   const activeTheme = view.allowThemeSwitch
-    ? (selectedTheme ?? ownerTheme)
+    ? themeSelection?.slug === slug
+      ? themeSelection.preset
+      : ownerTheme
     : ownerTheme;
 
   return (
@@ -323,6 +329,7 @@ export default function PublishedViewPage({
           allowThemeSwitch={view.allowThemeSwitch}
           emptyTitle="Chưa có dữ liệu để hiển thị"
           headers={snapshot?.headers ?? []}
+          gridLayout={snapshot?.gridLayout}
           intervalOptionsSeconds={INTERVAL_OPTIONS_SECONDS}
           intervalSeconds={safeInterval}
           isReloading={publishedViewQuery.isFetching}
@@ -335,7 +342,7 @@ export default function PublishedViewPage({
             void refetch();
           }}
           onReloadModeChange={setReloadMode}
-          onThemeChange={setSelectedTheme}
+          onThemeChange={(preset) => setThemeSelection({ slug, preset })}
           reloadMode={reloadMode}
           remainingSeconds={remainingSeconds}
           rowCount={snapshot?.rowCount ?? 0}

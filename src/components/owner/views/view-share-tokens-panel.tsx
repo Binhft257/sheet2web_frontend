@@ -51,6 +51,9 @@ export default function ViewShareTokensPanel({
       {createdTokenUrl ? (
         <div className="ui-created-link">
           <p className="font-medium">Link vừa tạo</p>
+          <p className="mt-2 text-sm text-muted">
+            Hãy sao chép và lưu link trước khi đóng cửa sổ này.
+          </p>
           <p className="mt-2 text-sm [overflow-wrap:anywhere]">
             {createdTokenUrl}
           </p>
@@ -98,7 +101,8 @@ export default function ViewShareTokensPanel({
                       ) : null}
                     </div>
                     <p className="text-muted [overflow-wrap:anywhere]">
-                      {shareUrl || "Không có URL trả về"}
+                      {shareUrl ||
+                        "Link chỉ hiển thị đầy đủ ngay sau khi tạo. Nếu chưa lưu link, hãy tạo link mới."}
                     </p>
                     {token.expiresAt ? (
                       <p className="mt-2 text-xs text-muted">

@@ -35,6 +35,9 @@ export default function ViewForm({
   onRetrySheets,
 }: ViewFormProps) {
   const formRef = useRef<HTMLDivElement>(null);
+  const hiddenSelection = sheets.some(
+    (sheet) => sheet.id === values.sourceSheetId && sheet.isHidden,
+  );
   useEffect(() => {
     formRef.current
       ?.querySelector<HTMLElement>('[aria-invalid="true"]')
@@ -81,9 +84,13 @@ export default function ViewForm({
               Chọn sheet/tab
             </label>
             <select
-              aria-invalid={Boolean(errors.sourceSheetId)}
+              aria-invalid={Boolean(errors.sourceSheetId) || hiddenSelection}
               aria-describedby={
-                errors.sourceSheetId ? "source-sheet-error" : undefined
+                errors.sourceSheetId
+                  ? "source-sheet-error"
+                  : hiddenSelection
+                    ? "source-sheet-hidden"
+                    : undefined
               }
               className="ui-form-control"
               disabled={isLoadingSheets || Boolean(sheetsErrorMessage)}
@@ -97,11 +104,26 @@ export default function ViewForm({
                 {isLoadingSheets ? "Đang tải sheet..." : "Chọn sheet"}
               </option>
               {sheets.map((sheet, index) => (
-                <option key={sheet.id} value={sheet.id}>
+                <option
+                  key={sheet.id}
+                  value={sheet.id}
+                  disabled={sheet.isHidden}
+                >
                   {getSheetName(sheet, index)}
+                  {sheet.isHidden ? " (đang ẩn)" : ""}
                 </option>
               ))}
             </select>
+            {hiddenSelection && !errors.sourceSheetId ? (
+              <p
+                className="ui-field-error"
+                id="source-sheet-hidden"
+                role="alert"
+              >
+                Tab đang bị ẩn. Hãy chọn tab khác hoặc bỏ ẩn trong Google
+                Sheets.
+              </p>
+            ) : null}
             {errors.sourceSheetId ? (
               <p
                 className="ui-field-error"

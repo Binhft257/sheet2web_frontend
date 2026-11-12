@@ -1,4 +1,5 @@
 import type { PaginatedResponse } from "@/src/types/pagination";
+import type { GridIssue, GridLayout } from "@/src/types/grid-layout";
 
 export type DataSourceType = "google_sheet" | string;
 export type DataSourceStatus = "active" | "error" | "disconnected" | string;
@@ -79,6 +80,9 @@ export type DataSourcePreview = {
   rows: string[][];
   rowCount: number;
   previewedAt: string;
+  gridLayout?: GridLayout | null;
+  issues?: GridIssue[];
+  previewMeta?: { truncated: boolean };
 };
 
 export type UpdateDataSourceResponse = Pick<

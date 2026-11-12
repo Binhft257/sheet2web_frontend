@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VIEW_THEME_PRESETS } from "@/src/lib/view-themes";
 import type { SourceSummary, ViewDraftFormValues } from "./wizard-types";
 import type { ViewAccessMode } from "@/src/types/view";
 import type { ReloadMode } from "@/src/components/viewer/shared-view-render";
@@ -40,7 +41,7 @@ const progressSchema = z.object({
     selectionType: z.enum(["full_sheet", "range"]),
     rangeA1Notation: z.string(),
     useFirstRowAsHeader: z.boolean(),
-    themePreset: z.enum(["modern", "classic", "minimal"]),
+    themePreset: z.enum(VIEW_THEME_PRESETS),
   }),
   accessMode: z.enum(["public", "private"]),
   previewReloadMode: z.enum(["manual", "auto"]),

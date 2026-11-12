@@ -8,5 +8,5 @@ export const DEFAULT_FORM_VALUES: ViewDraftFormValues = {
   selectionType: "range",
   rangeA1Notation: "A1:D10",
   useFirstRowAsHeader: true,
-  themePreset: "modern",
+  themePreset: "original",
 };

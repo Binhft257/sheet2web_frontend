@@ -1,11 +1,12 @@
 import type { PaginatedResponse } from "@/src/types/pagination";
+import type { GridIssue, GridLayout } from "@/src/types/grid-layout";
 
 export type ViewStatus = "draft" | "published" | "archived" | "paused" | string;
 export type ViewAccessMode = "public" | "private" | string;
 export type ViewStatusFilter = "draft" | "published" | "archived";
 export type ViewAccessModeFilter = "public" | "private";
 export type ViewSelectionType = "full_sheet" | "range" | string;
-export type ThemePreset = "modern" | "classic" | "minimal";
+export type ThemePreset = "original" | "modern" | "classic" | "minimal";
 export type ViewJsonObject = Record<string, unknown>;
 
 export type ViewDataSourceRef = {
@@ -73,6 +74,7 @@ export type OwnerViewDetail = OwnerView & {
   themeId: string | null;
   themeOverrideJson: ViewJsonObject | null;
   settingsJson: ViewJsonObject | null;
+  publication?: PublishViewResponse;
 };
 
 export type CreateViewBody = {
@@ -90,9 +92,7 @@ export type CreateViewBody = {
   settingsJson?: ViewJsonObject;
 };
 
-export type UpdateViewBody = Partial<
-  Omit<CreateViewBody, "dataSourceId">
->;
+export type UpdateViewBody = Partial<Omit<CreateViewBody, "dataSourceId">>;
 
 export type PublishViewResponse = {
   id: string;
@@ -135,6 +135,8 @@ export type PublishedViewSnapshot = {
   rows: string[][];
   rowCount: number;
   fetchedAt: string;
+  gridLayout?: GridLayout | null;
+  issues?: GridIssue[];
 };
 
 export type PublishedView = {
@@ -166,7 +168,9 @@ export type ViewShareToken = {
   id: string;
   name?: string | null;
   token?: string;
-  url?: string;
+  url?: string | null;
+  canCopy?: boolean;
+  tokenPreview?: string | null;
   shareUrl?: string;
   isRevoked?: boolean;
   expiresAt?: string | null;

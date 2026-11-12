@@ -17,6 +17,7 @@ import { ViewAccessBadge, ViewStatusBadge } from "./view-badges";
 import ViewLinkActions from "./view-link-actions";
 import ViewAccessPanel from "./view-access-panel";
 import type { OwnerView } from "@/src/types/view";
+import { getThemeLabel } from "@/src/lib/view-themes";
 import type { ViewToast } from "@/src/features/owner/views/types";
 import styles from "./views.module.css";
 
@@ -58,7 +59,10 @@ export default function ViewDetailModal(props: ViewDetailModalProps) {
           view.useFirstRowAsHeader ? "Có" : "Không",
         ],
         ["Cho người xem đổi giao diện", view.allowThemeSwitch ? "Có" : "Không"],
-        ["Giao diện bảng", getThemePreset(view.themeOverrideJson)],
+        [
+          "Giao diện bảng",
+          getThemeLabel(getThemePreset(view.themeOverrideJson)),
+        ],
       ]
     : [];
 

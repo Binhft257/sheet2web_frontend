@@ -1,4 +1,6 @@
 import type { ThemePreset } from "@/src/types/view";
+import type { GridLayout } from "@/src/types/grid-layout";
+import GridTable from "./grid-table";
 import styles from "./published-view.module.css";
 
 type ViewerTableProps = {
@@ -7,6 +9,7 @@ type ViewerTableProps = {
   themePreset: ThemePreset;
   tableMaxHeightClassName?: string;
   caption?: string;
+  gridLayout?: GridLayout | null;
 };
 
 type ViewerThemeClasses = {
@@ -19,6 +22,14 @@ type ViewerThemeClasses = {
 };
 
 const themeClasses: Record<ThemePreset, ViewerThemeClasses> = {
+  original: {
+    wrapper: "border-line bg-white",
+    table: "border-collapse",
+    header: "bg-white",
+    headerCell: "border border-line px-2 py-1 text-sm font-medium text-ink",
+    row: "",
+    cell: "border border-line px-2 py-1 text-sm text-ink",
+  },
   modern: {
     wrapper:
       "border-blue-100 bg-white shadow-[0_18px_60px_rgba(30,58,138,0.10)]",
@@ -51,7 +62,7 @@ const themeClasses: Record<ThemePreset, ViewerThemeClasses> = {
   },
 };
 
-export default function ViewerTable({
+function LegacyViewerTable({
   headers,
   rows,
   themePreset,
@@ -118,8 +129,17 @@ export default function ViewerTable({
         </table>
       </div>
       <p className={styles.tableHint}>
-        Cuộn ngang trong bảng để xem đầy đủ các cột.
+        Chưa có thông tin bố cục ô. Đang hiển thị bảng dữ liệu; chủ sở hữu có
+        thể xuất bản lại để cập nhật bố cục.
       </p>
     </div>
+  );
+}
+
+export default function ViewerTable(props: ViewerTableProps) {
+  return props.gridLayout ? (
+    <GridTable {...props} gridLayout={props.gridLayout} />
+  ) : (
+    <LegacyViewerTable {...props} />
   );
 }

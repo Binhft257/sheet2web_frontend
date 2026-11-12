@@ -1,8 +1,6 @@
 import { appPath } from "@/src/lib/app-path";
 import type {
   OwnerView,
-  ThemePreset,
-  ViewJsonObject,
   ViewPermission,
   ViewSelectionType,
   ViewShareToken,
@@ -44,16 +42,7 @@ export function isPublishedView(view: Pick<OwnerView, "status">) {
   return view.status.toLowerCase() === "published";
 }
 
-function isThemePreset(value: unknown): value is ThemePreset {
-  return value === "modern" || value === "classic" || value === "minimal";
-}
-
-export function getThemePreset(
-  themeOverrideJson: ViewJsonObject | null | undefined,
-) {
-  const preset = themeOverrideJson?.preset;
-  return isThemePreset(preset) ? preset : "modern";
-}
+export { getThemePreset } from "@/src/lib/view-themes";
 
 export function getSelectionLabel(
   selectionType: ViewSelectionType,

@@ -55,11 +55,19 @@ import {
   validateDraftForm,
   buildCreateViewBody,
   buildUpdateViewBody,
+  buildPreviewBody,
 } from "@/src/features/owner/views/wizard-utils";
 import { appPath, replaceAppPath } from "@/src/lib/app-path";
 import { viewDetailPath } from "@/src/features/owner/views/view-navigation";
 import usePreviewRefresh from "@/src/features/owner/views/hooks/use-preview-refresh";
 import useWizardProgress from "./use-wizard-progress";
+
+type PreviewState = {
+  configuration: string;
+  data: DataSourcePreview | null;
+  error: string | null;
+  pending: boolean;
+};
 
 export default function useViewWizard({
   initialStep = 1,
@@ -90,8 +98,8 @@ export default function useViewWizard({
     useState<ViewDraftFormValues>(DEFAULT_FORM_VALUES);
   const [formErrors, setFormErrors] = useState<ViewDraftFormErrors>({});
   const [accessMode, setAccessMode] = useState<ViewAccessMode>("public");
-  const [preview, setPreview] = useState<DataSourcePreview | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewState, setPreviewState] = useState<PreviewState | null>(null);
+  const previewRequestId = useRef(0);
   const [previewReloadMode, setPreviewReloadMode] =
     useState<ReloadMode>("manual");
   const [previewIntervalSeconds, setPreviewIntervalSeconds] = useState(
@@ -109,8 +117,9 @@ export default function useViewWizard({
   });
   const sheetsQuery = useDataSourceSheets(selectedDataSourceId || null);
   const viewQuery = useView(viewId);
-  const { mutateAsync: previewDataSource, isPending: isPreviewing } =
-    usePreviewDataSource(selectedDataSourceId || null);
+  const { mutateAsync: previewDataSource } = usePreviewDataSource(
+    selectedDataSourceId || null,
+  );
   const createDataSourceMutation = useCreateDataSource();
   const createViewMutation = useCreateView();
   const updateViewMutation = useUpdateView();
@@ -127,6 +136,26 @@ export default function useViewWizard({
   );
   const selectedSheetName =
     selectedSheet?.sheetName ?? viewQuery.data?.sourceSheet?.sheetName ?? "";
+  const isSelectedSheetHidden = Boolean(selectedSheet?.isHidden);
+  const previewConfiguration = JSON.stringify([
+    selectedDataSourceId,
+    buildPreviewBody(formValues),
+  ]);
+  const currentPreview =
+    previewState?.configuration === previewConfiguration &&
+    !isSelectedSheetHidden
+      ? previewState
+      : null;
+  const preview = currentPreview?.data ?? null;
+  const previewError = currentPreview?.error ?? null;
+  const isPreviewing = currentPreview?.pending ?? false;
+
+  useEffect(() => {
+    previewRequestId.current += 1;
+    return () => {
+      previewRequestId.current += 1;
+    };
+  }, [previewConfiguration, isSelectedSheetHidden]);
   const isDraftSaving =
     createViewMutation.isPending ||
     updateViewMutation.isPending ||
@@ -243,8 +272,7 @@ export default function useViewWizard({
       return;
     }
 
-    const firstVisibleSheet =
-      sheets.find((sheet) => !sheet.isHidden) ?? sheets[0];
+    const firstVisibleSheet = sheets.find((sheet) => !sheet.isHidden);
     if (!firstVisibleSheet) {
       return;
     }
@@ -271,12 +299,17 @@ export default function useViewWizard({
     setToastMessage({ type, message });
   }
 
-  function updateExistingViewSettings(id: string) {
-    const body = buildUpdateViewBody(formValues, accessMode);
-
-    return isEditingPublishedView
-      ? updatePublishedViewMutation.mutateAsync({ id, body })
-      : updateViewMutation.mutateAsync({ id, body });
+  async function publishExistingView(id: string) {
+    const body = buildUpdateViewBody(formValues, accessMode, viewQuery.data);
+    if (isEditingPublishedView) {
+      const saved = await updatePublishedViewMutation.mutateAsync({ id, body });
+      // Updated backends publish configuration and snapshot atomically. Keep
+      // compatibility with an older server until both applications are upgraded.
+      if (saved.publication) return saved.publication;
+    } else {
+      await updateViewMutation.mutateAsync({ id, body });
+    }
+    return publishViewMutation.mutateAsync(id);
   }
 
   function goToStep(step: WizardStep) {
@@ -295,8 +328,8 @@ export default function useViewWizard({
 
     setSelectedDataSourceId(source.id);
     setHydratedSource(source);
-    setPreview(null);
-    setPreviewError(null);
+    previewRequestId.current += 1;
+    setPreviewState(null);
     setFormValues((previous) => ({
       ...previous,
       name: previous.name.trim() ? previous.name : source.title,
@@ -314,8 +347,8 @@ export default function useViewWizard({
       name: previous.name.trim() ? previous.name : createdSource.title,
       sourceSheetId: "",
     }));
-    setPreview(null);
-    setPreviewError(null);
+    previewRequestId.current += 1;
+    setPreviewState(null);
     showToast("success", "Thêm nguồn dữ liệu thành công.");
     await queryClient.invalidateQueries({ queryKey: ["data-sources"] });
   }
@@ -340,7 +373,7 @@ export default function useViewWizard({
       return;
     }
 
-    const errors = validateDraftForm(formValues);
+    const errors = validateDraftForm(formValues, selectedSheet);
     const previewErrors: ViewDraftFormErrors = {};
     if (errors.sourceSheetId) {
       previewErrors.sourceSheetId = errors.sourceSheetId;
@@ -361,24 +394,43 @@ export default function useViewWizard({
       return;
     }
 
-    setPreviewError(null);
+    const requestId = ++previewRequestId.current;
+    setPreviewState((previous) => ({
+      configuration: previewConfiguration,
+      data:
+        previous?.configuration === previewConfiguration ? previous.data : null,
+      error: null,
+      pending: true,
+    }));
 
     try {
-      const result = await previewDataSource({
-        sourceSheetId: formValues.sourceSheetId,
-        rangeA1Notation:
-          formValues.selectionType === "range"
-            ? formValues.rangeA1Notation.trim()
-            : "",
-        useFirstRowAsHeader: formValues.useFirstRowAsHeader,
+      const result = await previewDataSource(buildPreviewBody(formValues));
+      if (requestId !== previewRequestId.current) return;
+      setPreviewState({
+        configuration: previewConfiguration,
+        data: result,
+        error: null,
+        pending: false,
       });
-      setPreview(result);
     } catch (error) {
+      if (requestId !== previewRequestId.current) return;
       const message = getErrorMessage(error, "Không thể tải bản xem trước.");
-      setPreviewError(message);
+      setPreviewState({
+        configuration: previewConfiguration,
+        data: null,
+        error: message,
+        pending: false,
+      });
       setToastMessage({ type: "error", message });
     }
-  }, [formValues, previewDataSource, selectedDataSourceId, viewId]);
+  }, [
+    formValues,
+    previewDataSource,
+    selectedDataSourceId,
+    selectedSheet,
+    previewConfiguration,
+    viewId,
+  ]);
 
   const previewRemainingSeconds = usePreviewRefresh({
     currentStep: isWizardReady ? currentStep : 1,
@@ -394,7 +446,7 @@ export default function useViewWizard({
       return;
     }
 
-    const errors = validateDraftForm(formValues);
+    const errors = validateDraftForm(formValues, selectedSheet);
     setFormErrors(errors);
 
     if (Object.keys(errors).length > 0) {
@@ -415,7 +467,7 @@ export default function useViewWizard({
       return null;
     }
 
-    const errors = validateDraftForm(formValues);
+    const errors = validateDraftForm(formValues, selectedSheet);
     setFormErrors(errors);
 
     if (Object.keys(errors).length > 0) {
@@ -427,7 +479,7 @@ export default function useViewWizard({
       const savedView = viewId
         ? await updateViewMutation.mutateAsync({
             id: viewId,
-            body: buildUpdateViewBody(formValues, accessMode),
+            body: buildUpdateViewBody(formValues, accessMode, viewQuery.data),
           })
         : await createViewMutation.mutateAsync(
             buildCreateViewBody(selectedDataSourceId, formValues, accessMode),
@@ -465,19 +517,17 @@ export default function useViewWizard({
     let didComplete = false;
 
     try {
+      const errors = validateDraftForm(formValues, selectedSheet);
+      setFormErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        showToast("error", "Vui lòng kiểm tra lại cấu hình view.");
+        goToStep(2);
+        return;
+      }
       if (!activeViewId) {
         if (!selectedDataSourceId) {
           showToast("error", "Vui lòng chọn nguồn dữ liệu.");
           goToStep(1);
-          return;
-        }
-
-        const errors = validateDraftForm(formValues);
-        setFormErrors(errors);
-
-        if (Object.keys(errors).length > 0) {
-          showToast("error", "Vui lòng kiểm tra lại cấu hình view.");
-          goToStep(2);
           return;
         }
 
@@ -489,15 +539,15 @@ export default function useViewWizard({
         setHydratedSource(createSourceSummary(savedView) ?? selectedDataSource);
         setHydratedViewId(savedView.id);
         replaceWizardUrl(savedView.id, 3);
-      } else {
-        await updateExistingViewSettings(activeViewId);
       }
 
       if (!activeViewId) {
         return;
       }
 
-      const publishResult = await publishViewMutation.mutateAsync(activeViewId);
+      const publishResult = viewId
+        ? await publishExistingView(activeViewId)
+        : await publishViewMutation.mutateAsync(activeViewId);
       setPublishedUrl(appPath(publishResult.url));
       setPublishedSlug(publishResult.slug);
       await queryClient.invalidateQueries({ queryKey: ["views"] });
@@ -579,6 +629,7 @@ export default function useViewWizard({
     retryView: () => viewQuery.refetch(),
     sheets,
     selectedSheetName,
+    isSelectedSheetHidden,
     isLoadingSheets: sheetsQuery.isLoading,
     sheetsError: sheetsQuery.isError
       ? getErrorMessage(sheetsQuery.error, "Không thể tải danh sách sheet.")

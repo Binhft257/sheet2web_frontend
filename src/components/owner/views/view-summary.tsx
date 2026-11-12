@@ -1,4 +1,5 @@
 import type { ThemePreset, ViewSelectionType } from "@/src/types/view";
+import { getThemeLabel } from "@/src/lib/view-themes";
 
 type ViewSummaryProps = {
   name: string;
@@ -11,16 +12,6 @@ type ViewSummaryProps = {
 
 function getSelectionLabel(selectionType: ViewSelectionType) {
   return selectionType === "range" ? "Vùng dữ liệu" : "Toàn bộ sheet";
-}
-
-function getThemeLabel(themePreset: ThemePreset) {
-  const labels: Record<ThemePreset, string> = {
-    modern: "Modern",
-    classic: "Classic",
-    minimal: "Minimal",
-  };
-
-  return labels[themePreset];
 }
 
 export default function ViewSummary({

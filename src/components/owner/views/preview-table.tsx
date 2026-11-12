@@ -69,7 +69,7 @@ export default function PreviewTable({
   isLoading = false,
   isReloadDisabled = false,
   errorMessage = null,
-  themePreset = "modern",
+  themePreset = "original",
   reloadMode,
   onReloadModeChange,
   intervalSeconds,
@@ -84,6 +84,12 @@ export default function PreviewTable({
       emptyDescription="Chọn sheet và bấm Xem trước để kiểm tra dữ liệu trước khi xuất bản."
       emptyTitle="Chưa có dữ liệu xem trước"
       headers={preview?.headers ?? []}
+      gridLayout={preview?.gridLayout}
+      notice={
+        preview?.previewMeta?.truncated
+          ? "Bản xem trước chỉ hiển thị phần đầu của vùng dữ liệu. Khi xuất bản, toàn bộ vùng đã chọn sẽ được sử dụng."
+          : undefined
+      }
       intervalOptionsSeconds={[10, 30, 60]}
       intervalSeconds={intervalSeconds}
       isReloading={isLoading}

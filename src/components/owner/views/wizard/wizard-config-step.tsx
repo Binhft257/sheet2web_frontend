@@ -28,7 +28,9 @@ export default function WizardConfigStep({
             errorMessage={wizard.previewError}
             intervalSeconds={wizard.previewIntervalSeconds}
             isLoading={wizard.isPreviewing}
-            isReloadDisabled={wizard.isLoadingSheets}
+            isReloadDisabled={
+              wizard.isLoadingSheets || wizard.isSelectedSheetHidden
+            }
             onIntervalSecondsChange={wizard.changePreviewInterval}
             onReload={wizard.handlePreview}
             onReloadModeChange={wizard.setPreviewReloadMode}

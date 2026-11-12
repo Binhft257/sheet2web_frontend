@@ -13,6 +13,21 @@ import type {
   ViewAccessMode,
   OwnerViewDetail,
 } from "@/src/types/view";
+import type {
+  DataSourceSheet,
+  PreviewDataSourceBody,
+} from "@/src/types/data-source";
+
+export function buildPreviewBody(
+  values: ViewDraftFormValues,
+): PreviewDataSourceBody {
+  return {
+    sourceSheetId: values.sourceSheetId,
+    rangeA1Notation:
+      values.selectionType === "range" ? values.rangeA1Notation.trim() : "",
+    useFirstRowAsHeader: values.useFirstRowAsHeader,
+  };
+}
 
 export function replaceWizardUrl(
   viewId: string | null,
@@ -89,6 +104,7 @@ export function createSourceSummary(
 
 export function validateDraftForm(
   values: ViewDraftFormValues,
+  selectedSheet?: Pick<DataSourceSheet, "isHidden">,
 ): ViewDraftFormErrors {
   const errors: ViewDraftFormErrors = {};
 
@@ -98,6 +114,9 @@ export function validateDraftForm(
 
   if (!values.sourceSheetId) {
     errors.sourceSheetId = "Vui lòng chọn sheet/tab.";
+  } else if (selectedSheet?.isHidden) {
+    errors.sourceSheetId =
+      "Tab này đang bị ẩn. Hãy chọn tab khác hoặc bỏ ẩn trong Google Sheets.";
   }
 
   if (values.selectionType === "range" && !values.rangeA1Notation.trim()) {
@@ -134,6 +153,10 @@ export function buildCreateViewBody(
 export function buildUpdateViewBody(
   values: ViewDraftFormValues,
   accessMode: ViewAccessMode,
+  existing?: Pick<
+    OwnerViewDetail,
+    "themeOverrideJson" | "themeId" | "allowThemeSwitch"
+  >,
 ): UpdateViewBody {
   const body: UpdateViewBody = {
     sourceSheetId: values.sourceSheetId,
@@ -143,9 +166,10 @@ export function buildUpdateViewBody(
       values.selectionType === "range" ? values.rangeA1Notation.trim() : "",
     accessMode,
     useFirstRowAsHeader: values.useFirstRowAsHeader,
-    allowThemeSwitch: false,
-    themeId: null,
+    allowThemeSwitch: existing?.allowThemeSwitch ?? false,
+    themeId: existing?.themeId ?? null,
     themeOverrideJson: {
+      ...existing?.themeOverrideJson,
       preset: values.themePreset,
     },
   };

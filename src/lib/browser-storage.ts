@@ -1,0 +1,20 @@
+/** Preferences are optional: unavailable browser storage must not block a page. */
+export function readLocalStorage(key: string): string | null {
+  try {
+    return typeof window === "undefined"
+      ? null
+      : window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeLocalStorage(key: string, value: string): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    window.localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}

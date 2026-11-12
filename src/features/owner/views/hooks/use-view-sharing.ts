@@ -10,7 +10,7 @@ import {
   removeViewPermission,
   revokeShareToken,
 } from "@/src/services/view.service";
-import { appPath } from "@/src/lib/app-path";
+import { getUsableShareTokenUrl } from "@/src/lib/share-token-url";
 import useConfirmDialog from "@/src/hooks/use-confirm-dialog";
 import type { ViewShareToken } from "@/src/types/view";
 import type {
@@ -133,17 +133,7 @@ export default function useViewSharing(
   }
 
   function getShareTokenUrl(token: ViewShareToken) {
-    if (token.url || token.shareUrl) {
-      return appPath(token.url ?? token.shareUrl ?? "");
-    }
-
-    if (token.token) {
-      return appPath(
-        `/v/${view?.slug ?? ""}?shareToken=${encodeURIComponent(token.token)}`,
-      );
-    }
-
-    return "";
+    return getUsableShareTokenUrl(token, view?.slug ?? "");
   }
 
   async function handleCopyModalLink(url: string) {
