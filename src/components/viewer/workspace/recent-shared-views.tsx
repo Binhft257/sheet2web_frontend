@@ -1,7 +1,10 @@
 import { ExternalIcon, TableIcon } from "@/src/components/common/icons";
 import StatusBadge from "@/src/components/common/status-badge";
 import { SharedButton } from "@/src/components/share";
-import { getUpdatedOrSharedLabel } from "@/src/components/viewer/workspace/viewer-shared-view-ui";
+import {
+  PermissionBadge,
+  getUpdatedOrSharedLabel,
+} from "@/src/components/viewer/workspace/viewer-shared-view-ui";
 import type { ViewerSharedView } from "@/src/types/viewer";
 import styles from "./viewer-dashboard.module.css";
 
@@ -33,6 +36,7 @@ export default function RecentSharedViews({
                   >
                     {isPrivate ? "Private" : "Public"}
                   </StatusBadge>
+                  <PermissionBadge permissionType={view.permissionType} />
                   {view.snapshot ? (
                     <span>{view.snapshot.rowCount} dòng</span>
                   ) : null}

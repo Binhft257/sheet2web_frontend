@@ -17,6 +17,23 @@ import type {
   UpdateDataSourceResponse,
 } from "@/src/types/data-source";
 
+import axios from "axios";
+
+export class DataSourceAccessError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DataSourceAccessError";
+  }
+}
+
+function sourceMutationError(error: unknown, fallback: string): Error {
+  const message = extractServiceErrorMessage(error, fallback);
+  return axios.isAxiosError(error) &&
+    error.response?.data?.code === "GOOGLE_SHEETS_ACCESS_REQUIRED"
+    ? new DataSourceAccessError(message)
+    : new Error(message);
+}
+
 type DataSourceSheetsPayload =
   | DataSourceSheet[]
   | { items: DataSourceSheet[] }
@@ -42,7 +59,10 @@ export async function getDataSources(
     return response.data;
   } catch (error) {
     throw new Error(
-      extractServiceErrorMessage(error, "Không thể tải danh sách nguồn dữ liệu."),
+      extractServiceErrorMessage(
+        error,
+        "Không thể tải danh sách nguồn dữ liệu.",
+      ),
     );
   }
 }
@@ -54,9 +74,7 @@ export async function createDataSource(
     const response = await apiClient.post<DataSource>("/data-sources", body);
     return response.data;
   } catch (error) {
-    throw new Error(
-      extractServiceErrorMessage(error, "Không thể thêm nguồn dữ liệu."),
-    );
+    throw sourceMutationError(error, "Không thể thêm nguồn dữ liệu.");
   }
 }
 
@@ -78,7 +96,9 @@ export async function getDataSourceSheets(
 
     return Array.isArray(response.data.items) ? response.data.items : [];
   } catch (error) {
-    throw new Error(extractServiceErrorMessage(error, "Không thể tải danh sách sheet."));
+    throw new Error(
+      extractServiceErrorMessage(error, "Không thể tải danh sách sheet."),
+    );
   }
 }
 
@@ -93,7 +113,9 @@ export async function previewDataSource(
     );
     return response.data;
   } catch (error) {
-    throw new Error(extractServiceErrorMessage(error, "Không thể xem trước dữ liệu."));
+    throw new Error(
+      extractServiceErrorMessage(error, "Không thể xem trước dữ liệu."),
+    );
   }
 }
 
@@ -108,9 +130,7 @@ export async function updateDataSource(
     );
     return response.data;
   } catch (error) {
-    throw new Error(
-      extractServiceErrorMessage(error, "Không thể cập nhật nguồn dữ liệu."),
-    );
+    throw sourceMutationError(error, "Không thể cập nhật nguồn dữ liệu.");
   }
 }
 
@@ -123,6 +143,8 @@ export async function deleteDataSource(
     );
     return response.data;
   } catch (error) {
-    throw new Error(extractServiceErrorMessage(error, "Không thể xóa nguồn dữ liệu."));
+    throw new Error(
+      extractServiceErrorMessage(error, "Không thể xóa nguồn dữ liệu."),
+    );
   }
 }

@@ -52,3 +52,14 @@ export function getErrorMessage(error: unknown, fallbackMessage: string) {
 
   return fallbackMessage;
 }
+
+export function PermissionBadge({
+  permissionType,
+}: Pick<ViewerSharedView, "permissionType">) {
+  const editable = permissionType === "edit";
+  return (
+    <StatusBadge tone={editable ? "success" : "neutral"} showDot={false}>
+      {editable ? "Được sửa" : "Chỉ xem"}
+    </StatusBadge>
+  );
+}

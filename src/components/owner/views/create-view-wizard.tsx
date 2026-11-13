@@ -39,11 +39,6 @@ export default function CreateViewWizard(props: CreateViewWizardProps) {
               ? "Chỉnh sửa view"
               : "Tạo view mới"
         }
-        description={
-          publication
-            ? "Mở trang hoặc sao chép link để bắt đầu chia sẻ dữ liệu."
-            : "Chọn nguồn, cấu hình dữ liệu và xuất bản view của bạn."
-        }
         actions={
           !publication ? (
             <SharedButton

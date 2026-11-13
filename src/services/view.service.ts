@@ -22,7 +22,7 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 
 function extractItems<T>(payload: T[] | { items?: T[] }): T[] {
-  return Array.isArray(payload) ? payload : payload.items ?? [];
+  return Array.isArray(payload) ? payload : (payload.items ?? []);
 }
 
 export class ViewBySlugError extends Error {
@@ -60,7 +60,9 @@ export async function getViews(
 
 export const getMyViews = getViews;
 
-export async function createView(body: CreateViewBody): Promise<OwnerViewDetail> {
+export async function createView(
+  body: CreateViewBody,
+): Promise<OwnerViewDetail> {
   try {
     const response = await apiClient.post<OwnerViewDetail>("/views", body);
     return response.data;
@@ -108,7 +110,10 @@ export async function updateView(
   body: UpdateViewBody,
 ): Promise<OwnerViewDetail> {
   try {
-    const response = await apiClient.patch<OwnerViewDetail>(`/views/${id}`, body);
+    const response = await apiClient.patch<OwnerViewDetail>(
+      `/views/${id}`,
+      body,
+    );
     return response.data;
   } catch (error) {
     throw new Error(
@@ -155,9 +160,7 @@ export async function deleteView(id: string): Promise<DeleteViewResponse> {
     const response = await apiClient.delete<DeleteViewResponse>(`/views/${id}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      extractServiceErrorMessage(error, "Không thể xóa view."),
-    );
+    throw new Error(extractServiceErrorMessage(error, "Không thể xóa view."));
   }
 }
 
@@ -188,9 +191,7 @@ export async function getViewPermissions(
   try {
     const response = await apiClient.get<
       ViewPermission[] | { items?: ViewPermission[] }
-    >(
-      `/views/${viewId}/permissions`,
-    );
+    >(`/views/${viewId}/permissions`);
     return extractItems(response.data);
   } catch (error) {
     throw new Error(
@@ -202,11 +203,12 @@ export async function getViewPermissions(
 export async function addViewPermissionByEmail(
   viewId: string,
   email: string,
+  role?: "viewer" | "editor",
 ): Promise<ViewPermission> {
   try {
     const response = await apiClient.post<ViewPermission>(
       `/views/${viewId}/permissions`,
-      { email },
+      { email, ...(role ? { role } : {}) },
     );
     return response.data;
   } catch (error) {
@@ -246,13 +248,13 @@ export async function createShareToken(
   }
 }
 
-export async function getShareTokens(viewId: string): Promise<ViewShareToken[]> {
+export async function getShareTokens(
+  viewId: string,
+): Promise<ViewShareToken[]> {
   try {
     const response = await apiClient.get<
       ViewShareToken[] | { items?: ViewShareToken[] }
-    >(
-      `/views/${viewId}/share-tokens`,
-    );
+    >(`/views/${viewId}/share-tokens`);
     return extractItems(response.data);
   } catch (error) {
     throw new Error(
@@ -273,6 +275,25 @@ export async function revokeShareToken(
   } catch (error) {
     throw new Error(
       extractServiceErrorMessage(error, "Không thể thu hồi link chia sẻ."),
+    );
+  }
+}
+
+export async function updateViewPermission(
+  viewId: string,
+  permissionId: string,
+  role: "viewer" | "editor",
+): Promise<ViewPermission> {
+  try {
+    return (
+      await apiClient.patch<ViewPermission>(
+        `/views/${viewId}/permissions/${permissionId}`,
+        { role },
+      )
+    ).data;
+  } catch (error) {
+    throw new Error(
+      extractServiceErrorMessage(error, "Không thể cập nhật quyền truy cập."),
     );
   }
 }

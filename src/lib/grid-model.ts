@@ -51,6 +51,28 @@ function validLayout(layout: GridLayout): boolean {
   );
 }
 
+/** Reads one visible cell without building the full render model. */
+export function gridCellValue(
+  headers: string[],
+  rows: string[][],
+  layout: GridLayout,
+  row: number,
+  column: number,
+): string | undefined {
+  if (
+    row < 0 ||
+    row >= layout.rowCount ||
+    column < 0 ||
+    column >= layout.columnCount
+  )
+    return undefined;
+  const value =
+    layout.headerRowIndex === 0 && row === 0
+      ? headers[column]
+      : rows[row - (layout.headerRowIndex === 0 ? 1 : 0)]?.[column];
+  return typeof value === "string" ? value : "";
+}
+
 /** Reconstructs the visible rectangle without inserting generated headers or moving blank cells. */
 export function createGridModel(
   headers: string[],
@@ -107,13 +129,8 @@ export function createGridModel(
       return null;
     formats.set(cell.row * columnCount + cell.column, cell);
   }
-  const valueAt = (row: number, column: number) => {
-    const value =
-      layout.headerRowIndex === 0 && row === 0
-        ? headers[column]
-        : rows[row - (layout.headerRowIndex === 0 ? 1 : 0)]?.[column];
-    return typeof value === "string" ? value : "";
-  };
+  const valueAt = (row: number, column: number) =>
+    gridCellValue(headers, rows, layout, row, column) ?? "";
   const result: GridRenderCell[][] = [];
   for (let r = 0; r < rowCount; r++) {
     const cells: GridRenderCell[] = [];

@@ -29,6 +29,7 @@ export type SourceSummary = Pick<
   | "sourceType"
   | "sourceStatus"
   | "spreadsheetId"
+  | "googleConnectionId"
   | "sheetCount"
   | "lastSyncedStructureAt"
   | "lastError"

@@ -65,33 +65,27 @@ export default function WizardCompleteStep({
         />
         <p className={styles.help}>
           {isPrivate
-            ? "Trang này ở chế độ riêng tư. Sao chép link trên không tự cấp quyền truy cập. Bạn có thể cấp quyền cho người xem hoặc tạo link chia sẻ riêng ngay bên dưới."
-            : "Trang ở chế độ công khai. Bạn có thể gửi link này cho bất kỳ ai để xem dữ liệu."}
+            ? "Cần cấp quyền hoặc tạo link chia sẻ riêng để người khác truy cập."
+            : "Ai có link đều có thể xem."}
         </p>
       </div>
-      {isPrivate ? (
-        <section
-          className={styles.accessSection}
-          aria-labelledby="publish-access-title"
-        >
-          <div className={styles.accessHeading}>
-            <h3 id="publish-access-title">Cấp quyền truy cập</h3>
-            <p className={styles.help}>
-              Cấp quyền cho người xem theo email hoặc tạo link chia sẻ riêng.
-              Bạn cũng có thể quản lý lại trong Chi tiết trang dữ liệu.
-            </p>
-          </div>
-          <ViewAccessPanel
-            view={{
-              id: publication.viewId,
-              slug: publication.slug,
-              status: "published",
-              accessMode: publication.accessMode,
-            }}
-            onToast={onToast}
-          />
-        </section>
-      ) : null}
+      <section
+        className={styles.accessSection}
+        aria-labelledby="publish-access-title"
+      >
+        <div className={styles.accessHeading}>
+          <h3 id="publish-access-title">Cấp quyền truy cập</h3>
+        </div>
+        <ViewAccessPanel
+          view={{
+            id: publication.viewId,
+            slug: publication.slug,
+            status: "published",
+            accessMode: publication.accessMode,
+          }}
+          onToast={onToast}
+        />
+      </section>
       <div className={styles.actions}>
         <SharedButton onClick={onBackToList}>Về danh sách</SharedButton>
       </div>

@@ -43,7 +43,6 @@ export default function ViewsToolbar(props: ViewsToolbarProps) {
           <option value="">Tất cả trạng thái</option>
           <option value="draft">Bản nháp</option>
           <option value="published">Đã xuất bản</option>
-          <option value="archived">Đã lưu trữ</option>
         </select>
       </div>
       <div>

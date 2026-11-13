@@ -125,18 +125,15 @@ export default function ViewDetailModal(props: ViewDetailModalProps) {
                     />
                     <p className={styles.help}>
                       {view.accessMode === "private"
-                        ? "Link này dành cho người đã được cấp quyền. Bạn có thể quản lý người xem hoặc tạo link truy cập riêng bên dưới."
-                        : "Ai có link đều có thể xem trang này."}
+                        ? "Cần cấp quyền hoặc tạo link chia sẻ riêng để người khác truy cập."
+                        : "Ai có link đều có thể xem."}
                     </p>
                   </>
                 ) : (
-                  <p className={styles.help}>
-                    Trang chưa được xuất bản. Link sẽ xuất hiện sau khi xuất bản
-                    thành công.
-                  </p>
+                  <p className={styles.help}>Xuất bản để có link truy cập.</p>
                 )}
               </section>
-              {isPublishedView(view) && view.accessMode === "private" ? (
+              {isPublishedView(view) ? (
                 <details
                   className={styles.accessSection}
                   onToggle={(event) => {

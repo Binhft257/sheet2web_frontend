@@ -1,5 +1,7 @@
-﻿"use client";
+"use client";
 
+import { Suspense } from "react";
+import GoogleConnectionsPanel from "@/src/components/owner/data-sources/google-connections-panel";
 import PageHeader from "@/src/components/common/page-header";
 import Toast from "@/src/components/common/toast";
 import ConfirmDialog from "@/src/components/common/confirm-dialog";
@@ -23,7 +25,6 @@ export default function DataSourcesPage() {
       />
       <PageHeader
         title="Nguồn dữ liệu"
-        description="Kết nối các bảng tính Google Sheets. Đồng bộ danh sách sheet sau khi thêm hoặc đổi tab."
         actions={
           <SharedButton onClick={workspace.openCreateModal}>
             <PlusIcon />
@@ -34,9 +35,7 @@ export default function DataSourcesPage() {
       <section className="ui-panel" aria-label="Danh sách nguồn dữ liệu">
         <DataSourcesToolbar
           search={workspace.search}
-          statusFilter={workspace.statusFilter}
           onSearchChange={workspace.handleSearchChange}
-          onStatusFilterChange={workspace.handleStatusFilterChange}
         />
         <DataSourcesTable
           dataSources={workspace.dataSources}
@@ -57,6 +56,9 @@ export default function DataSourcesPage() {
           />
         ) : null}
       </section>
+      <Suspense fallback={null}>
+        <GoogleConnectionsPanel />
+      </Suspense>
       <UpsertDataSourceModal
         dataSource={
           workspace.modalState?.mode === "edit"

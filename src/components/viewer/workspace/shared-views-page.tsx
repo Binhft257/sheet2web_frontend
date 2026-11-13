@@ -49,10 +49,7 @@ export default function SharedViewsPage() {
 
   return (
     <section className={styles.page}>
-      <PageHeader
-        title="Được chia sẻ với tôi"
-        description="Tìm và mở các view bạn được cấp quyền truy cập."
-      />
+      <PageHeader title="Được chia sẻ với tôi" />
       <section className={styles.panel} aria-labelledby="shared-views-heading">
         <h2 className="sr-only" id="shared-views-heading">
           Danh sách view được chia sẻ

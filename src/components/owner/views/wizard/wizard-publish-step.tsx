@@ -23,10 +23,17 @@ export default function WizardPublishStep({
           <div className="ui-panel-header">
             <div>
               <h2>Chia sẻ view</h2>
-              <p>Chọn ai có thể truy cập trang dữ liệu.</p>
             </div>
           </div>
           <div className="ui-wizard-panel-body space-y-6">
+            {wizard.selectedDataSource?.googleConnectionId &&
+            wizard.accessMode === "public" ? (
+              <p className="ui-alert" role="alert">
+                Bạn đang dùng nguồn đã kết nối Google. Khi xuất bản công khai,
+                ai có link đều xem được vùng dữ liệu này, kể cả khi Google Sheet
+                gốc đang riêng tư.
+              </p>
+            ) : null}
             <fieldset disabled={wizard.isPublishPending}>
               <legend className="ui-field-label">Quyền truy cập</legend>
               <div className="space-y-3">

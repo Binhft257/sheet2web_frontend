@@ -1,9 +1,9 @@
 ﻿import EmptyState from "@/src/components/common/empty-state";
 import { ExternalIcon, TableIcon } from "@/src/components/common/icons";
-import StatusBadge from "@/src/components/common/status-badge";
 import { SharedButton } from "@/src/components/share";
 import {
   AccessBadge,
+  PermissionBadge,
   formatDateTime,
 } from "@/src/components/viewer/workspace/viewer-shared-view-ui";
 import type { ViewerSharedView } from "@/src/types/viewer";
@@ -86,9 +86,7 @@ function SharedViewCard({ view, onOpen }: SharedViewItemProps) {
         <div>
           <dt>Quyền</dt>
           <dd>
-            <StatusBadge tone="success" showDot={false}>
-              View
-            </StatusBadge>
+            <PermissionBadge permissionType={view.permissionType} />
           </dd>
         </div>
         <div>
@@ -191,9 +189,7 @@ export default function SharedViewsList({
                     <ViewOwner view={view} />
                   </td>
                   <td>
-                    <StatusBadge tone="success" showDot={false}>
-                      View
-                    </StatusBadge>
+                    <PermissionBadge permissionType={view.permissionType} />
                   </td>
                   <td>
                     <AccessBadge accessMode={view.accessMode} />

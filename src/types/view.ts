@@ -1,9 +1,9 @@
 import type { PaginatedResponse } from "@/src/types/pagination";
 import type { GridIssue, GridLayout } from "@/src/types/grid-layout";
 
-export type ViewStatus = "draft" | "published" | "archived" | "paused" | string;
+export type ViewStatus = "draft" | "published" | "archived" | string;
 export type ViewAccessMode = "public" | "private" | string;
-export type ViewStatusFilter = "draft" | "published" | "archived";
+export type ViewStatusFilter = "draft" | "published";
 export type ViewAccessModeFilter = "public" | "private";
 export type ViewSelectionType = "full_sheet" | "range" | string;
 export type ThemePreset = "original" | "modern" | "classic" | "minimal";
@@ -13,6 +13,7 @@ export type ViewDataSourceRef = {
   id: string;
   title: string;
   sourceType?: string;
+  googleConnectionId?: string | null;
   sourceStatus?: string;
   spreadsheetId?: string | null;
   lastSyncedStructureAt?: string | null;
@@ -140,6 +141,7 @@ export type PublishedViewSnapshot = {
 };
 
 export type PublishedView = {
+  capabilities?: { role: "owner" | "editor" | "viewer"; canEdit: boolean };
   view: PublishedViewInfo;
   snapshot: PublishedViewSnapshot | null;
 };

@@ -97,11 +97,6 @@ export default function ViewsTable(props: ViewsTableProps) {
             ? "Không tìm thấy trang phù hợp"
             : "Chưa có trang dữ liệu nào"
         }
-        description={
-          props.hasFilters
-            ? "Thử từ khóa khác hoặc xóa bộ lọc để xem lại danh sách."
-            : "Tạo trang để xuất bản và chia sẻ dữ liệu từ Google Sheets."
-        }
         icon={<SheetIcon />}
         action={
           props.hasFilters ? (

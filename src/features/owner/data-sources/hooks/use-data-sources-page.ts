@@ -13,7 +13,6 @@ import {
 import type {
   CreateDataSourceBody,
   DataSource,
-  DataSourceStatusFilter,
   UpdateDataSourceBody,
 } from "@/src/types/data-source";
 
@@ -30,9 +29,6 @@ export default function useDataSourcesPage() {
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<DataSourceStatusFilter | "">(
-    "",
-  );
   const [modalState, setModalState] = useState<ModalState>(null);
   const [deleteTarget, setDeleteTarget] = useState<DataSource | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -41,7 +37,6 @@ export default function useDataSourcesPage() {
     page,
     limit: DATA_SOURCES_LIMIT,
     search,
-    status: statusFilter || undefined,
   });
   const createDataSourceMutation = useCreateDataSource();
   const updateDataSourceMutation = useUpdateDataSource();
@@ -74,11 +69,6 @@ export default function useDataSourcesPage() {
     setPage(1);
   }
 
-  function handleStatusFilterChange(value: DataSourceStatusFilter | "") {
-    setStatusFilter(value);
-    setPage(1);
-  }
-
   function openCreateModal() {
     setModalState({ mode: "create" });
   }
@@ -106,7 +96,7 @@ export default function useDataSourcesPage() {
     if (syncLock.current || upsertPending || deletingId) return;
     confirmation.requestConfirmation({
       title: "Đồng bộ danh sách sheet",
-      message: `Lấy lại danh sách tab hiện tại từ Google Sheets cho nguồn “${dataSource.title}”. Nếu bạn đã xóa tab trên Google Sheets, trang dữ liệu gắn với tab đó cũng sẽ bị xóa khi đồng bộ.`,
+      message: `Đồng bộ các tab của “${dataSource.title}”. Trang gắn với tab đã xóa trên Google Sheets cũng sẽ bị xóa.`,
       confirmLabel: "Đồng bộ sheet",
       pendingLabel: "Đang đồng bộ...",
       errorMessage:
@@ -174,7 +164,6 @@ export default function useDataSourcesPage() {
   return {
     confirmationProps: confirmation.dialogProps,
     search,
-    statusFilter,
     modalState,
     deleteTarget,
     toastMessage,
@@ -187,7 +176,6 @@ export default function useDataSourcesPage() {
     deletingId,
     syncingId,
     handleSearchChange,
-    handleStatusFilterChange,
     openCreateModal,
     openEditModal,
     handleUpsertDataSource,

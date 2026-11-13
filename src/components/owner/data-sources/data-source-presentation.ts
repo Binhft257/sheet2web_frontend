@@ -12,15 +12,11 @@ const statusMap: Record<DataSourceStatusFilter, StatusPresentation> = {
   disconnected: { label: "Ngắt kết nối", tone: "neutral" },
 };
 
-export const DATA_SOURCE_STATUS_OPTIONS = (
-  Object.keys(statusMap) as DataSourceStatusFilter[]
-).map((value) => ({ value, label: statusMap[value].label }));
-
 export function getDataSourceStatusPresentation(
   status: DataSourceStatus,
 ): StatusPresentation {
   const normalized = status.trim().toLowerCase();
   return Object.hasOwn(statusMap, normalized)
     ? statusMap[normalized as DataSourceStatusFilter]
-    : { label: status || "Ngắt kết nối", tone: "neutral" };
+    : { label: status || "—", tone: "neutral" };
 }

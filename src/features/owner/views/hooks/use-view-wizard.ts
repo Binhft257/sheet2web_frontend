@@ -326,6 +326,8 @@ export default function useViewWizard({
       return;
     }
 
+    if (!isEditingExistingView && source.id !== selectedDataSourceId)
+      setAccessMode(source.googleConnectionId ? "private" : "public");
     setSelectedDataSourceId(source.id);
     setHydratedSource(source);
     previewRequestId.current += 1;
@@ -340,6 +342,8 @@ export default function useViewWizard({
 
   async function handleCreateDataSource(values: CreateDataSourceBody) {
     const createdSource = await createDataSourceMutation.mutateAsync(values);
+    if (!isEditingExistingView)
+      setAccessMode(createdSource.googleConnectionId ? "private" : "public");
     setSelectedDataSourceId(createdSource.id);
     setHydratedSource(createdSource);
     setFormValues((previous) => ({

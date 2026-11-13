@@ -1,8 +1,10 @@
+import { isTrustedRequestOrigin } from "@/src/lib/request-origin";
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 
 type ApiErrorResponse = {
   message?: string | string[];
+  code?: unknown;
 };
 
 type BackendProxyOptions = {
@@ -49,6 +51,11 @@ export async function proxyBackendRequest({
   requireAuth = true,
 }: BackendProxyOptions) {
   try {
+    if (!isTrustedRequestOrigin(request))
+      return NextResponse.json(
+        { message: "Nguồn gửi yêu cầu không hợp lệ." },
+        { status: 403 },
+      );
     const baseApiUrl = process.env.API_URL;
     if (!baseApiUrl) {
       return NextResponse.json(
@@ -78,20 +85,24 @@ export async function proxyBackendRequest({
     }
 
     const search = forwardSearch ? new URL(request.url).search : "";
-    const backendResponse = await fetch(`${baseApiUrl}${backendPath}${search}`, {
-      method,
-      cache: "no-store",
-      headers: {
-        Accept: "application/json",
-        ...(session?.accessToken
-          ? { Authorization: `Bearer ${session.accessToken}` }
-          : {}),
-        ...(requestBody === undefined
-          ? {}
-          : { "Content-Type": "application/json" }),
+    const backendResponse = await fetch(
+      `${baseApiUrl}${backendPath}${search}`,
+      {
+        method,
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          ...(session?.accessToken
+            ? { Authorization: `Bearer ${session.accessToken}` }
+            : {}),
+          ...(requestBody === undefined
+            ? {}
+            : { "Content-Type": "application/json" }),
+        },
+        body:
+          requestBody === undefined ? undefined : JSON.stringify(requestBody),
       },
-      body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
-    });
+    );
 
     let payload: unknown = null;
     try {
@@ -102,7 +113,14 @@ export async function proxyBackendRequest({
 
     if (!backendResponse.ok) {
       return NextResponse.json(
-        { message: extractErrorMessage(payload, fallbackMessage) },
+        {
+          message: extractErrorMessage(payload, fallbackMessage),
+          ...(payload &&
+          typeof payload === "object" &&
+          (payload as ApiErrorResponse).code === "GOOGLE_SHEETS_ACCESS_REQUIRED"
+            ? { code: "GOOGLE_SHEETS_ACCESS_REQUIRED" }
+            : {}),
+        },
         { status: backendResponse.status },
       );
     }

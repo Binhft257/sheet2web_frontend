@@ -1,8 +1,10 @@
+import { isTrustedRequestOrigin } from "@/src/lib/request-origin";
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 
 type ApiErrorResponse = {
   message?: string | string[];
+  code?: unknown;
 };
 
 function extractErrorMessage(payload: unknown, fallbackMessage: string) {
@@ -93,6 +95,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    if (!isTrustedRequestOrigin(request))
+      return NextResponse.json(
+        { message: "Nguồn gửi yêu cầu không hợp lệ." },
+        { status: 403 },
+      );
     const baseApiUrl = process.env.API_URL;
     if (!baseApiUrl) {
       return NextResponse.json(
@@ -144,6 +151,11 @@ export async function POST(request: Request) {
             payload,
             "Không thể thêm nguồn dữ liệu.",
           ),
+          ...(payload &&
+          typeof payload === "object" &&
+          (payload as ApiErrorResponse).code === "GOOGLE_SHEETS_ACCESS_REQUIRED"
+            ? { code: "GOOGLE_SHEETS_ACCESS_REQUIRED" }
+            : {}),
         },
         { status: backendResponse.status },
       );

@@ -2,6 +2,8 @@
 
 /* eslint-disable react-hooks/set-state-in-effect */
 
+import { useSession } from "next-auth/react";
+import EditableViewGrid from "./editable-view-grid";
 import ViewerShell from "@/src/components/layouts/viewer-shell";
 import SharedViewRender, {
   type ReloadMode,
@@ -14,7 +16,7 @@ import { readLocalStorage, writeLocalStorage } from "@/src/lib/browser-storage";
 import AppLink from "@/src/components/app-link";
 import { WarningIcon } from "@/src/components/common/icons";
 import { SharedButton } from "@/src/components/share";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./published-view.module.css";
 
 type PublishedViewPageProps = {
@@ -157,8 +159,14 @@ export default function PublishedViewPage({
   slug,
   shareToken,
 }: PublishedViewPageProps) {
+  const { data: session } = useSession();
+  const [editingView, setEditingView] = useState<string | null>(null);
   const publishedViewQuery = usePublishedView(slug, shareToken);
   const { refetch } = publishedViewQuery;
+  const exitEditing = useCallback(() => setEditingView(null), []);
+  const refreshAfterEditing = useCallback(() => {
+    void refetch();
+  }, [refetch]);
   const [themeSelection, setThemeSelection] = useState<{
     slug: string;
     preset: ThemePreset;
@@ -326,6 +334,14 @@ export default function PublishedViewPage({
           </div>
         ) : null}
         <SharedViewRender
+          actions={
+            publishedViewQuery.data.capabilities?.canEdit &&
+            editingView !== view.id ? (
+              <SharedButton onClick={() => setEditingView(view.id)}>
+                Chỉnh sửa dữ liệu
+              </SharedButton>
+            ) : undefined
+          }
           allowThemeSwitch={view.allowThemeSwitch}
           emptyTitle="Chưa có dữ liệu để hiển thị"
           headers={snapshot?.headers ?? []}
@@ -352,7 +368,19 @@ export default function PublishedViewPage({
           updatedAtLabel={formatDateTime(
             snapshot?.fetchedAt ?? view.lastPublishedAt,
           )}
-        />
+        >
+          {publishedViewQuery.data.capabilities?.canEdit &&
+          editingView === view.id ? (
+            <EditableViewGrid
+              key={`${view.id}:${session?.user.id ?? "anonymous"}`}
+              viewId={view.id}
+              title={view.name}
+              theme={activeTheme}
+              onExit={exitEditing}
+              onSaved={refreshAfterEditing}
+            />
+          ) : undefined}
+        </SharedViewRender>
       </div>
     </ViewerShell>
   );

@@ -1,12 +1,20 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import type { GridLayout } from "@/src/types/grid-layout";
 import type { ThemePreset } from "@/src/types/view";
-import { createGridModel } from "@/src/lib/grid-model";
+import { createGridModel, type GridRenderCell } from "@/src/lib/grid-model";
 import styles from "./grid-table.module.css";
 
+export type GridEditingControls = {
+  allowed: Set<string>;
+  values: Record<string, string>;
+  disabled: boolean;
+  onActivate: (cell: GridRenderCell) => void;
+};
+
 type GridTableProps = {
+  editing?: GridEditingControls;
   headers: string[];
   rows: string[][];
   gridLayout: GridLayout;
@@ -16,6 +24,7 @@ type GridTableProps = {
 };
 
 function GridTable({
+  editing,
   headers,
   rows,
   gridLayout,
@@ -23,6 +32,8 @@ function GridTable({
   caption = "Dữ liệu được chia sẻ",
   tableMaxHeightClassName = "max-h-[calc(100vh-220px)]",
 }: GridTableProps) {
+  const [focused, setFocused] = useState<string | null>(null);
+  const firstEditable = editing?.allowed.values().next().value;
   const model = useMemo(
     () => createGridModel(headers, rows, gridLayout),
     [headers, rows, gridLayout],
@@ -49,7 +60,53 @@ function GridTable({
       >
         <div
           className={styles.grid}
-          role="table"
+          role={editing ? "grid" : "table"}
+          aria-readonly={editing ? editing.disabled : undefined}
+          onKeyDown={(event) => {
+            if (
+              !editing ||
+              !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(
+                event.key,
+              )
+            )
+              return;
+            const current = document.activeElement as HTMLElement | null;
+            let r = Number(current?.dataset.editRow),
+              c = Number(current?.dataset.editColumn);
+            if (!Number.isInteger(r) || !Number.isInteger(c)) return;
+            const dr =
+              event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+            const dc =
+              event.key === "ArrowLeft"
+                ? -1
+                : event.key === "ArrowRight"
+                  ? 1
+                  : 0;
+            for (
+              let i = 0;
+              i < gridLayout.rowCount + gridLayout.columnCount;
+              i++
+            ) {
+              r += dr;
+              c += dc;
+              if (
+                r < 0 ||
+                c < 0 ||
+                r >= gridLayout.rowCount ||
+                c >= gridLayout.columnCount
+              )
+                break;
+              const next = event.currentTarget.querySelector<HTMLElement>(
+                `[data-edit-row="${r}"][data-edit-column="${c}"][data-editable="true"]`,
+              );
+              if (next) {
+                event.preventDefault();
+                next.focus();
+                next.scrollIntoView({ block: "nearest", inline: "nearest" });
+                break;
+              }
+            }
+          }}
           aria-label={caption}
           aria-rowcount={gridLayout.rowCount}
           aria-colcount={gridLayout.columnCount}
@@ -78,7 +135,57 @@ function GridTable({
                 <div
                   key={cell.column}
                   className={styles.cell}
-                  role={cell.isHeader ? "columnheader" : "cell"}
+                  role={
+                    cell.isHeader
+                      ? "columnheader"
+                      : editing
+                        ? "gridcell"
+                        : "cell"
+                  }
+                  data-edit-row={editing ? cell.row : undefined}
+                  data-edit-column={editing ? cell.column : undefined}
+                  data-editable={
+                    editing?.allowed.has(`${cell.row}:${cell.column}`) ??
+                    undefined
+                  }
+                  aria-readonly={
+                    editing
+                      ? editing.disabled ||
+                        !editing.allowed.has(`${cell.row}:${cell.column}`)
+                      : undefined
+                  }
+                  tabIndex={
+                    editing?.allowed.has(`${cell.row}:${cell.column}`)
+                      ? (focused ?? firstEditable) ===
+                        `${cell.row}:${cell.column}`
+                        ? 0
+                        : -1
+                      : undefined
+                  }
+                  onFocus={
+                    editing
+                      ? () => setFocused(`${cell.row}:${cell.column}`)
+                      : undefined
+                  }
+                  onClick={
+                    editing &&
+                    !editing.disabled &&
+                    editing.allowed.has(`${cell.row}:${cell.column}`)
+                      ? () => editing.onActivate(cell)
+                      : undefined
+                  }
+                  onKeyDown={
+                    editing &&
+                    !editing.disabled &&
+                    editing.allowed.has(`${cell.row}:${cell.column}`)
+                      ? (event) => {
+                          if (event.key === "Enter" || event.key === "F2") {
+                            event.preventDefault();
+                            editing.onActivate(cell);
+                          }
+                        }
+                      : undefined
+                  }
                   aria-colindex={cell.column + 1}
                   aria-rowspan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
                   aria-colspan={
@@ -113,7 +220,8 @@ function GridTable({
                           : "100%",
                     }}
                   >
-                    {cell.value}
+                    {editing?.values[`${cell.row}:${cell.column}`] ??
+                      cell.value}
                   </div>
                 </div>
               ))}
@@ -121,10 +229,6 @@ function GridTable({
           ))}
         </div>
       </div>
-      <p className={styles.hint}>
-        Cuộn trong bảng để xem đầy đủ nội dung. Đổi giao diện vẫn giữ nguyên bố
-        cục ô.
-      </p>
     </div>
   );
 }

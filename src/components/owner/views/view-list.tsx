@@ -27,7 +27,6 @@ export default function ViewList() {
       />
       <PageHeader
         title="Trang dữ liệu"
-        description="Quản lý, xuất bản và chia sẻ các trang dữ liệu từ Google Sheets."
         actions={
           <AppLink className="ui-button" href="/owner/views/new">
             <PlusIcon />

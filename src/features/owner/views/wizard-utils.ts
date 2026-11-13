@@ -90,6 +90,7 @@ export function createSourceSummary(
 
   return {
     id: view.dataSource.id,
+    googleConnectionId: view.dataSource.googleConnectionId,
     title: view.dataSource.title,
     sourceType: view.dataSource.sourceType ?? "google_sheet",
     sourceStatus: view.dataSource.sourceStatus ?? "active",

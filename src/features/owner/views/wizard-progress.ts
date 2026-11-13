@@ -28,6 +28,7 @@ const progressSchema = z.object({
       sourceType: z.string(),
       sourceStatus: z.string(),
       spreadsheetId: z.string().nullable(),
+      googleConnectionId: z.string().nullable().optional(),
       sheetCount: z.number().int().nonnegative().default(0),
       lastSyncedStructureAt: z.string().nullable().default(null),
       lastError: z.string().nullable().default(null),

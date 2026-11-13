@@ -63,7 +63,6 @@ export default function ViewerDashboard() {
     <section className={styles.dashboard}>
       <PageHeader
         title="Tổng quan người xem"
-        description="Theo dõi và mở các view được chia sẻ với bạn."
         actions={
           <SharedButton onClick={() => pushAppPath(router, "/viewer/shared")}>
             Xem tất cả
@@ -91,11 +90,9 @@ export default function ViewerDashboard() {
                   <dt>View đã chia sẻ</dt>
                   <dd>{dashboard.totalSharedViews}</dd>
                 </dl>
-                <p>Các view bạn được cấp quyền truy cập.</p>
               </div>
               <div className={styles.listHeading}>
                 <h2 id="recent-views-title">Mới được chia sẻ</h2>
-                <p>Tối đa 5 view gần nhất bạn được cấp quyền truy cập.</p>
               </div>
               {isEmpty ? (
                 <EmptyState

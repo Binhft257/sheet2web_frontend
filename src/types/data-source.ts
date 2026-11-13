@@ -9,6 +9,7 @@ export type DataSource = {
   id: string;
   title: string;
   sourceUrl?: string | null;
+  googleConnectionId?: string | null;
   sourceType: DataSourceType;
   sourceStatus: DataSourceStatus;
   spreadsheetId: string | null;
@@ -29,11 +30,13 @@ export type GetDataSourcesParams = {
 };
 
 export type CreateDataSourceBody = {
+  googleConnectionId?: string | null;
   sourceUrl: string;
   title?: string;
 };
 
 export type UpdateDataSourceBody = {
+  googleConnectionId?: string | null;
   sourceUrl?: string;
   title?: string;
 };

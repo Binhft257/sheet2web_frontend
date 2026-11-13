@@ -23,6 +23,7 @@ export default function ViewAccessPanel({
   onToast,
 }: ViewAccessPanelProps) {
   const sharing = useViewSharing(view, onToast);
+  const availableTabs = view.accessMode === "private" ? tabs : [tabs[0]];
   const tabId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   return (
@@ -32,7 +33,7 @@ export default function ViewAccessPanel({
         role="tablist"
         aria-label="Quản lý quyền truy cập"
       >
-        {tabs.map((tab, index) => (
+        {availableTabs.map((tab, index) => (
           <button
             ref={(element) => {
               tabRefs.current[index] = element;
@@ -51,15 +52,16 @@ export default function ViewAccessPanel({
                 event.key === "Home"
                   ? 0
                   : event.key === "End"
-                    ? tabs.length - 1
+                    ? availableTabs.length - 1
                     : event.key === "ArrowRight"
-                      ? (index + 1) % tabs.length
+                      ? (index + 1) % availableTabs.length
                       : event.key === "ArrowLeft"
-                        ? (index - 1 + tabs.length) % tabs.length
+                        ? (index - 1 + availableTabs.length) %
+                          availableTabs.length
                         : null;
               if (target === null) return;
               event.preventDefault();
-              sharing.setActiveTab(tabs[target].value);
+              sharing.setActiveTab(availableTabs[target].value);
               tabRefs.current[target]?.focus();
             }}
           >

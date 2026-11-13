@@ -20,7 +20,7 @@ export default function ViewPermissionsPanel({
         <label className="ui-field-label" htmlFor="view-permission-email">
           Cấp quyền theo email
         </label>
-        <div className="ui-permission-form">
+        <div className="ui-permission-form flex-wrap">
           <input
             className="ui-form-control"
             id="view-permission-email"
@@ -29,13 +29,29 @@ export default function ViewPermissionsPanel({
             type="email"
             value={sharing.email}
           />
+          <select
+            aria-label="Quyền truy cập được cấp"
+            className="ui-form-control max-w-44"
+            value={sharing.role}
+            onChange={(event) =>
+              sharing.setRole(event.target.value as "viewer" | "editor")
+            }
+            disabled={sharing.addPermissionPending}
+          >
+            <option value="viewer">Chỉ xem</option>
+            <option value="editor">Được sửa</option>
+          </select>
           <SharedButton disabled={sharing.addPermissionPending} type="submit">
             Cấp quyền
           </SharedButton>
         </div>
       </form>
+      <p className="ui-field-help">
+        Người được mời cần đăng nhập đúng email. Quyền sửa cho phép lưu vào
+        Google Sheets.
+      </p>
       <section aria-label="Người được cấp quyền">
-        <h3 className="ui-subsection-title">Người có quyền xem</h3>
+        <h3 className="ui-subsection-title">Người có quyền truy cập</h3>
         <QueryFeedback
           isLoading={query.isPending}
           errorMessage={
@@ -62,10 +78,28 @@ export default function ViewPermissionsPanel({
                     {getPermissionUserEmail(permission)}
                   </p>
                   <p className="mt-2 text-xs text-muted">
-                    {permission.role ?? "viewer"} ·{" "}
+                    {permission.role === "editor" ? "Được sửa" : "Chỉ xem"} ·{" "}
                     {formatDateTime(permission.createdAt)}
                   </p>
                 </div>
+                <select
+                  className="ui-form-control max-w-36"
+                  aria-label={`Quyền của ${getPermissionUserEmail(permission)}`}
+                  value={permission.role === "editor" ? "editor" : "viewer"}
+                  disabled={
+                    sharing.updatingPermissionId === permission.id ||
+                    sharing.removePermissionPending
+                  }
+                  onChange={(event) =>
+                    sharing.updatePermission(
+                      permission.id,
+                      event.target.value as "viewer" | "editor",
+                    )
+                  }
+                >
+                  <option value="viewer">Chỉ xem</option>
+                  <option value="editor">Được sửa</option>
+                </select>
                 <SharedButton
                   className="ui-danger-subtle"
                   size="sm"

@@ -8,6 +8,7 @@ import {
   getShareTokens,
   getViewPermissions,
   removeViewPermission,
+  updateViewPermission,
   revokeShareToken,
 } from "@/src/services/view.service";
 import { getUsableShareTokenUrl } from "@/src/lib/share-token-url";
@@ -34,6 +35,7 @@ export default function useViewSharing(
   const queryClient = useQueryClient();
   const confirmation = useConfirmDialog();
   const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"viewer" | "editor">("viewer");
   const [tokenName, setTokenName] = useState("");
   const [tokenExpiresAt, setTokenExpiresAt] = useState("");
   const [createdTokenUrl, setCreatedTokenUrl] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function useViewSharing(
   const permissionsQuery = useQuery({
     queryKey: ["views", "permissions", view?.id],
     queryFn: () => getViewPermissions(view?.id ?? ""),
-    enabled: enabled && isPublished && isPrivate,
+    enabled: enabled && isPublished,
   });
   const shareTokensQuery = useQuery({
     queryKey: ["views", "share-tokens", view?.id],
@@ -60,10 +62,14 @@ export default function useViewSharing(
   });
   const addPermissionMutation = useMutation({
     mutationFn: (nextEmail: string) =>
-      addViewPermissionByEmail(view?.id ?? "", nextEmail),
+      addViewPermissionByEmail(view?.id ?? "", nextEmail, role),
     onSuccess: async () => {
       setEmail("");
-      onToast({ type: "success", message: "Đã cấp quyền xem view." });
+      onToast({
+        type: "success",
+        message:
+          role === "editor" ? "Đã cấp quyền sửa dữ liệu." : "Đã cấp quyền xem.",
+      });
       await queryClient.invalidateQueries({
         queryKey: ["views", "permissions", view?.id],
       });
@@ -72,6 +78,21 @@ export default function useViewSharing(
       onToast({
         type: "error",
         message: getErrorMessage(error, "Không thể cấp quyền xem view."),
+      }),
+  });
+  const updatePermissionMutation = useMutation({
+    mutationFn: ({ id, role }: { id: string; role: "viewer" | "editor" }) =>
+      updateViewPermission(view?.id ?? "", id, role),
+    onSuccess: async () => {
+      onToast({ type: "success", message: "Đã cập nhật quyền truy cập." });
+      await queryClient.invalidateQueries({
+        queryKey: ["views", "permissions", view?.id],
+      });
+    },
+    onError: (error) =>
+      onToast({
+        type: "error",
+        message: getErrorMessage(error, "Không thể cập nhật quyền truy cập."),
       }),
   });
   const removePermissionMutation = useMutation({
@@ -213,6 +234,13 @@ export default function useViewSharing(
     confirmationProps: confirmation.dialogProps,
     email,
     setEmail,
+    role,
+    setRole,
+    updatePermission: (id: string, role: "viewer" | "editor") =>
+      updatePermissionMutation.mutate({ id, role }),
+    updatingPermissionId: updatePermissionMutation.isPending
+      ? updatePermissionMutation.variables?.id
+      : null,
     tokenName,
     setTokenName,
     tokenExpiresAt,

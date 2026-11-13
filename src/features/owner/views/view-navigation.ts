@@ -20,10 +20,7 @@ export function readViewListLocation(
   return {
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
     search: params.get("search") ?? "",
-    statusFilter:
-      status === "draft" || status === "published" || status === "archived"
-        ? status
-        : "",
+    statusFilter: status === "draft" || status === "published" ? status : "",
     accessModeFilter: access === "public" || access === "private" ? access : "",
     detailViewId: params.get("detail") || null,
   };

@@ -11,10 +11,6 @@ export default function ThemeEditor({ value, onChange }: ThemeEditorProps) {
   return (
     <fieldset>
       <legend className="ui-field-label">Giao diện bảng</legend>
-      <p className="mb-4 text-xs leading-6 text-muted">
-        Bốn giao diện cùng giữ bố cục ô. Bạn có thể quay về Original bất cứ lúc
-        nào.
-      </p>
       <div className="ui-theme-options">
         {VIEW_THEMES.map((preset) => (
           <label

@@ -32,6 +32,7 @@ type SharedViewRenderProps = {
   reloadLabel?: string;
   showReloadInAuto?: boolean;
   children?: ReactNode;
+  actions?: ReactNode;
   emptyTitle?: string;
   emptyDescription?: string;
   tableMaxHeightClassName?: string;
@@ -61,6 +62,7 @@ export default function SharedViewRender({
   reloadLabel = "Reload",
   showReloadInAuto = false,
   children,
+  actions,
   emptyTitle = "Chưa có dữ liệu để hiển thị",
   emptyDescription,
   tableMaxHeightClassName = "max-h-[calc(100vh-220px)]",
@@ -155,13 +157,16 @@ export default function SharedViewRender({
               </SharedButton>
             ) : null}
           </div>
-          <p className={styles.refreshHint}>
-            {reloadMode === "auto"
-              ? `Tự động tải lại sau ${remainingSeconds ?? intervalSeconds} giây`
-              : `Thủ công: bấm ${reloadLabel} để cập nhật dữ liệu`}
-          </p>
+          {reloadMode === "auto" ? (
+            <p className={styles.refreshHint}>
+              Tải lại sau {remainingSeconds ?? intervalSeconds} giây
+            </p>
+          ) : null}
         </div>
       </header>
+      {actions ? (
+        <div className="flex flex-wrap justify-end gap-3">{actions}</div>
+      ) : null}
       {notice ? (
         <p className="px-6 text-xs leading-6 text-muted" role="status">
           {notice}

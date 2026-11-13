@@ -26,7 +26,6 @@ export default function WizardSourceStep({
       <div className="ui-panel-header">
         <div>
           <h2 id="wizard-source-heading">Chọn bảng tính nguồn</h2>
-          <p>Chọn nguồn dữ liệu đã kết nối hoặc thêm một Google Sheet mới.</p>
         </div>
       </div>
       <div className="ui-wizard-source-toolbar">
@@ -53,7 +52,7 @@ export default function WizardSourceStep({
       </div>
       {wizard.sourceLocked ? (
         <p className="ui-wizard-source-notice">
-          Nguồn dữ liệu hiện tại được giữ nguyên khi chỉnh sửa view đã lưu.
+          Không thể đổi nguồn khi chỉnh sửa.
         </p>
       ) : null}
       {wizard.isSourcesLoading ? (
