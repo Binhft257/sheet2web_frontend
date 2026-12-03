@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { proxyBackendRequest } from "../../_utils/backend-proxy";
 import { appPath } from "@/src/lib/app-path";
+import { applicationOrigin } from "@/src/lib/request-origin";
 import {
   POPUP_COOKIE,
   popupChannel,
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
     return popupResponse(channel, result, connectionId);
   }
   const response = NextResponse.redirect(
-    new URL(appPath(`/owner/data-sources?google=${result}`), url.origin),
+    new URL(appPath(`/owner/data-sources?google=${result}`), applicationOrigin(request)),
     303,
   );
   response.headers.set("Cache-Control", "no-store");
