@@ -7,6 +7,7 @@ import AuthShell from "@/src/components/auth/auth-shell";
 import { SharedButton } from "@/src/components/share";
 import RetryActivationModal from "@/src/components/auth/RetryActivationModal";
 import { useRouter } from "next/navigation";
+import { APP_PREFIX, pushAppPath } from "@/src/lib/app-path";
 import { signIn } from "next-auth/react";
 import {
   useEffect,
@@ -42,7 +43,6 @@ const initialValues: SignInValues = {
   password: "",
 };
 const SIGN_IN_DRAFT_KEY = "sign-in-form-draft";
-const APP_PREFIX = process.env.NODE_ENV === "production" ? "/sheet2web" : "";
 
 function mapErrors(error: z.ZodError<SignInValues>): SignInErrors {
   const nextErrors: SignInErrors = {};
@@ -241,12 +241,8 @@ export default function SignInForm({
       }
 
       window.sessionStorage.removeItem(SIGN_IN_DRAFT_KEY);
-      if (APP_PREFIX) {
-        window.location.assign(`${APP_PREFIX}/`);
-      } else {
-        router.push(`${APP_PREFIX}/`);
-        router.refresh();
-      }
+      pushAppPath(router, "/");
+      if (!APP_PREFIX) router.refresh();
     } catch {
       setSubmitError("Không thể đăng nhập lúc này. Vui lòng thử lại.");
     } finally {
@@ -333,11 +329,7 @@ export default function SignInForm({
         onClose={() => setIsRetryModalOpen(false)}
         onVerified={() => {
           setIsRetryModalOpen(false);
-          if (APP_PREFIX) {
-            window.location.assign(`${APP_PREFIX}/sign-in?registered=1`);
-          } else {
-            router.push(`${APP_PREFIX}/sign-in?registered=1`);
-          }
+          pushAppPath(router, "/sign-in?registered=1");
         }}
         open={isRetryModalOpen}
       />

@@ -4,6 +4,7 @@ import { getUserProfile } from "@/src/services/profile.service";
 import { useQuery } from "@tanstack/react-query";
 import { signOut } from "next-auth/react";
 import { appPath } from "@/src/lib/app-path";
+import LegalLinks from "@/src/components/legal/legal-links";
 import { useEffect, useId, useRef, useState } from "react";
 
 type WorkspaceTopbarProps = {
@@ -105,8 +106,8 @@ export default function WorkspaceTopbar({
         </span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
-        <div className="relative" ref={profileRef}>
+      <div className="relative flex shrink-0 items-center gap-3">
+        <div ref={profileRef}>
           <button
             aria-expanded={profileOpen}
             aria-controls={profileOpen ? profileId : undefined}
@@ -171,6 +172,9 @@ export default function WorkspaceTopbar({
                   ) : null}
                 </dl>
               ) : null}
+              <div className="border-t border-line px-5 py-2">
+                <LegalLinks newTab />
+              </div>
             </div>
           ) : null}
         </div>

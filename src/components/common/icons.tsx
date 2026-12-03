@@ -2,6 +2,17 @@ import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
+export function ShareIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4" />
+    </IconFrame>
+  );
+}
+
 function IconFrame(props: IconProps) {
   return (
     <svg
@@ -21,6 +32,15 @@ export function PlusIcon(props: IconProps) {
   return (
     <IconFrame {...props}>
       <path d="M12 5v14M5 12h14" />
+    </IconFrame>
+  );
+}
+
+export function EyeIcon(props: IconProps) {
+  return (
+    <IconFrame {...props}>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
     </IconFrame>
   );
 }

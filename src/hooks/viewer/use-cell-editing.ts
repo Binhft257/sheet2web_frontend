@@ -142,6 +142,7 @@ export default function useCellEditing(
       await submitCellChanges(viewId, payload);
       setState({
         kind: "pending",
+        message: "Đang chờ lưu…",
         batchId: payload.batchId,
         submittedCount: payload.changes.length,
       });

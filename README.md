@@ -17,6 +17,7 @@ Sheet2Web is a Next.js frontend for turning public Google Sheets into publishabl
 - [Project Structure](#project-structure)
 - [Scripts](#scripts)
 - [Future Updates](#future-updates)
+- [Public policies and Google OAuth branding](#public-policies-and-google-oauth-branding)
 - [Notes](#notes)
 
 ## About The Project
@@ -178,6 +179,9 @@ Open a shared view by token:
 
 | Route                   | Description                    |
 | ----------------------- | ------------------------------ |
+| `/about`                | Public product homepage for OAuth branding |
+| `/privacy`              | Privacy policy and data requests |
+| `/terms`                | Terms of use                   |
 | `/sign-in`              | Sign-in page                   |
 | `/sign-up`              | Registration page              |
 | `/forgot-password`      | Forgot/reset password page     |
@@ -325,6 +329,17 @@ Key component areas under `src/components/`:
 - Add automated tests for authentication, route guards, data-source flows, view publishing, and viewer access.
 - Add Docker and CI setup matching the backend project.
 - Add deployment documentation for Vercel or another hosting provider.
+
+## Public policies and Google OAuth branding
+
+- `/about`, `/privacy`, and `/terms` are publicly accessible without a login. The workspace at `/` keeps its existing authentication requirement.
+- The same pages are available while signed in: links are in the owner/viewer account panel, workspace picker footer and admin footer. Account-panel links open separately to preserve ongoing work. The public information header links back to the app without starting a new sign-in flow.
+- For the current production reverse-proxy setup, use the frontend HTTPS origin followed by `/sheet2web/about`, `/sheet2web/privacy`, and `/sheet2web/terms` in Google Cloud. Local routes do not include `/sheet2web`.
+- The public contact address and policy revision date live in `src/components/legal/site-info.ts`. The operator must review and maintain these details and the published policies when data practices change.
+- Policy content reflects Google account identity, the read/write Sheets OAuth scope, published snapshots, edit records, transient viewer presence, browser storage, sharing and revocation. Disconnecting Google does not erase published snapshots; deleting a view/source in the UI is not a promise of immediate permanent database erasure. Data requests are handled through the published support email.
+- Registration policy links open in a new tab. Form drafts retain only name and email; passwords and acceptance are never restored from a draft.
+- These pages support OAuth disclosures; publishing them alone does not establish legal compliance or complete Google's application/domain/scope verification. Confirm actual hosting, backup retention, operator details and request-handling procedures before submitting production verification.
+- Structural references: [Glide privacy policy](https://www.glideapps.com/legal/privacy) and [terms](https://www.glideapps.com/legal/terms). Google requirements: [User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) and [brand verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification). The Sheet2Web text is written for this application's behavior, not copied from those services.
 
 ## Notes
 

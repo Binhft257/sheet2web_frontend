@@ -5,6 +5,7 @@ import { appPath } from "@/src/lib/app-path";
 import AppLink from "@/src/components/app-link";
 import type { ReactElement, SVGProps } from "react";
 import BrandMark from "@/src/components/common/brand-mark";
+import LegalLinks from "@/src/components/legal/legal-links";
 import styles from "./workspace-picker.module.css";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -238,7 +239,7 @@ export default function WorkspacePicker({ className = "" }: { className?: string
       </main>
 
       <footer className={styles.footer}>
-        <span>Từ bảng tính đến trải nghiệm web.</span>
+        <LegalLinks />
         <ol className={styles.workflow} aria-label="Quy trình xuất bản dữ liệu">
           <li>Kết nối<ArrowRightIcon /></li>
           <li>Tùy chỉnh<ArrowRightIcon /></li>

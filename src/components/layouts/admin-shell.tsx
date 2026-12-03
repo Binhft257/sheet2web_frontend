@@ -2,6 +2,7 @@
 import AppLink from "@/src/components/app-link";
 import BrandMark from "@/src/components/common/brand-mark";
 import AdminSidebar from "@/src/components/layouts/admin-sidebar";
+import LegalLinks from "@/src/components/legal/legal-links";
 import styles from "./admin.module.css";
 
 export default function AdminShell({ children }: { children: ReactNode }) {
@@ -29,6 +30,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         <main className={styles.main} id="admin-content" tabIndex={-1}>
           {children}
         </main>
+        <footer className="mt-6">
+          <LegalLinks newTab />
+        </footer>
       </div>
     </div>
   );

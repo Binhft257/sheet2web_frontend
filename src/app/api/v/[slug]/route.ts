@@ -13,6 +13,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     method: "GET",
     forwardSearch: true,
     requireAuth: false,
+    conditional: true,
     fallbackMessage: "Không thể tải view đã xuất bản.",
   });
 }

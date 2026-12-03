@@ -17,6 +17,7 @@ type BackendProxyOptions = {
   forwardSearch?: boolean;
   invalidBodyMessage?: string;
   requireAuth?: boolean;
+  conditional?: boolean;
 };
 
 function extractErrorMessage(payload: unknown, fallbackMessage: string) {
@@ -49,6 +50,7 @@ export async function proxyBackendRequest({
   forwardSearch = false,
   invalidBodyMessage = "Dữ liệu gửi lên không hợp lệ.",
   requireAuth = true,
+  conditional = false,
 }: BackendProxyOptions) {
   try {
     if (!isTrustedRequestOrigin(request))
@@ -92,6 +94,9 @@ export async function proxyBackendRequest({
         cache: "no-store",
         headers: {
           Accept: "application/json",
+          ...(conditional && request.headers.get("if-none-match")
+            ? { "If-None-Match": request.headers.get("if-none-match")! }
+            : {}),
           ...(session?.accessToken
             ? { Authorization: `Bearer ${session.accessToken}` }
             : {}),
@@ -103,6 +108,18 @@ export async function proxyBackendRequest({
           requestBody === undefined ? undefined : JSON.stringify(requestBody),
       },
     );
+
+    const responseHeaders = conditional
+      ? {
+          ...(backendResponse.headers.get("etag")
+            ? { ETag: backendResponse.headers.get("etag")! }
+            : {}),
+          "Cache-Control": "private, no-cache",
+          Vary: "Cookie",
+        }
+      : undefined;
+    if (conditional && backendResponse.status === 304)
+      return new NextResponse(null, { status: 304, headers: responseHeaders });
 
     let payload: unknown = null;
     try {
@@ -127,6 +144,7 @@ export async function proxyBackendRequest({
 
     return NextResponse.json(payload ?? { ok: true }, {
       status: backendResponse.status,
+      headers: responseHeaders,
     });
   } catch {
     return NextResponse.json({ message: fallbackMessage }, { status: 500 });

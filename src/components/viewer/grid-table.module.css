@@ -68,6 +68,12 @@
 .cell[data-even="true"] {
   background: var(--grid-stripe);
 }
+.cell[data-last-column="true"] {
+  border-right-width: 0;
+}
+.cell[data-last-row="true"] {
+  border-bottom-width: 0;
+}
 .cell[data-header="true"] {
   background: var(--grid-header);
   color: var(--grid-header-ink);

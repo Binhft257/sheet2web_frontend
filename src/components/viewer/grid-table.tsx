@@ -50,17 +50,20 @@ function GridTable({
     <div
       className={`${styles.surface} ${styles.panel}`}
       data-theme={themePreset}
+      data-embed-table
       style={{ width: model.width + 2 }}
     >
       <div
         className={`${styles.viewport} ${tableMaxHeightClassName}`}
         role="region"
+        data-embed-viewport
         tabIndex={0}
         aria-label="Bảng dữ liệu, có thể cuộn ngang và dọc"
       >
         <div
           className={styles.grid}
           role={editing ? "grid" : "table"}
+          data-embed-grid
           aria-readonly={editing ? editing.disabled : undefined}
           onKeyDown={(event) => {
             if (
@@ -192,6 +195,12 @@ function GridTable({
                     cell.columnSpan > 1 ? cell.columnSpan : undefined
                   }
                   data-header={cell.isHeader}
+                  data-last-column={
+                    cell.column + cell.columnSpan === gridLayout.columnCount
+                  }
+                  data-last-row={
+                    cell.row + cell.rowSpan === gridLayout.rowCount
+                  }
                   data-even={cell.row % 2 === 0}
                   data-vertical={cell.verticalAlignment}
                   data-wrap={cell.wrapStrategy}

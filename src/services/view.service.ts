@@ -167,14 +167,31 @@ export async function deleteView(id: string): Promise<DeleteViewResponse> {
 export async function getPublishedViewBySlug(
   slug: string,
   shareToken?: string,
+  options: {
+    embed?: boolean;
+    previous?: PublishedView;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<PublishedView> {
   const queryString = buildQueryString({ shareToken });
 
   try {
     const response = await apiClient.get<PublishedView>(
-      `/v/${slug}${queryString ? `?${queryString}` : ""}`,
+      `/v/${encodeURIComponent(slug)}${options.embed ? "/embed" : ""}${queryString ? `?${queryString}` : ""}`,
+      {
+        signal: options.signal,
+        headers: options.previous?.etag
+          ? { "If-None-Match": options.previous.etag }
+          : undefined,
+        validateStatus: (status) =>
+          status === 304 || (status >= 200 && status < 300),
+      },
     );
-    return response.data;
+    if (response.status === 304 && options.previous) return options.previous;
+    return {
+      ...response.data,
+      etag: response.headers.etag as string | undefined,
+    };
   } catch (error) {
     throw new ViewBySlugError(
       extractServiceErrorMessage(error, "Không thể tải view đã xuất bản."),

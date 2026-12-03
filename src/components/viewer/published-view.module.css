@@ -9,6 +9,57 @@
   max-width: 1600px;
   margin-inline: auto;
 }
+.shell[data-compact] {
+  padding: 0;
+  background: var(--ds-surface);
+}
+.shell[data-frame] {
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
+}
+.shell[data-frame] .shellContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: none;
+  min-height: 0;
+}
+.shell[data-frame] .view {
+  flex: 1;
+  min-height: 0;
+}
+.shell[data-frame] .view[role="status"] {
+  flex: 0 0 auto;
+}
+.shell[data-frame] .header,
+.shell[data-frame] .masthead,
+.shell[data-frame] .refreshWarning {
+  flex-shrink: 0;
+}
+.shell[data-frame] [data-embed-table] {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 32px;
+  border-radius: 0;
+}
+.shell[data-frame] [data-embed-viewport] {
+  min-height: 0;
+  max-height: none;
+}
+.shell[data-frame] .tableHint {
+  display: none;
+}
+.viewerCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.viewerCount svg {
+  width: 16px;
+  height: 16px;
+}
 .masthead {
   display: flex;
   align-items: center;
@@ -49,6 +100,13 @@
 .identity {
   min-width: 0;
   flex: 1 1 320px;
+}
+.headerActions {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3);
 }
 .identity > h1,
 .identity > h2 {

@@ -3,7 +3,10 @@ import { SheetIcon } from "@/src/components/common/icons";
 import { SharedButton } from "@/src/components/share";
 import StatusBadge from "@/src/components/owner/data-sources/status-badge";
 import type { DataSource } from "@/src/types/data-source";
-import { getDataSourceUrl } from "@/src/features/owner/data-sources/data-source-utils";
+import {
+  getDataSourceLink,
+  getDataSourceUrl,
+} from "@/src/features/owner/data-sources/data-source-utils";
 
 type DataSourcesTableProps = {
   dataSources: DataSource[];
@@ -131,9 +134,21 @@ export default function DataSourcesTable({
                       <span className="ui-source-icon">
                         <SheetIcon />
                       </span>
-                      <p className="min-w-0 font-medium break-words text-ink">
-                        {item.title}
-                      </p>
+                      {getDataSourceLink(item) ? (
+                        <a
+                          className="min-w-0 font-medium break-words text-ink underline decoration-line underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                          href={getDataSourceLink(item)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Mở Google Sheets: ${item.title} (tab mới)`}
+                        >
+                          {item.title}
+                        </a>
+                      ) : (
+                        <p className="min-w-0 font-medium break-words text-ink">
+                          {item.title}
+                        </p>
+                      )}
                     </div>
                   </td>
                   <td>{getSourceTypeLabel(item.sourceType)}</td>

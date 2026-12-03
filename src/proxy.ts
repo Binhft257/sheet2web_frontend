@@ -5,19 +5,25 @@ export default auth((req) => {
   const hasAccessToken = Boolean(req.auth?.accessToken);
   const pathname = req.nextUrl.pathname;
   const normalizedPathname =
-    pathname !== "/" && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+    pathname !== "/" && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname;
 
   const publicExactRoutes = new Set([
     "/sign-in",
     "/sign-up",
     "/forgot-password",
+    "/embed.js",
+    "/about",
+    "/privacy",
+    "/terms",
   ]);
   const publicPrefixRoutes = ["/verify/", "/token/", "/v/"];
 
   const isPublicRoute =
     publicExactRoutes.has(normalizedPathname) ||
     publicPrefixRoutes.some((routePrefix) =>
-      normalizedPathname.startsWith(routePrefix)
+      normalizedPathname.startsWith(routePrefix),
     );
 
   if (!hasAccessToken && !isPublicRoute) {

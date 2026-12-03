@@ -16,6 +16,7 @@ import {
 import { ViewAccessBadge, ViewStatusBadge } from "./view-badges";
 import ViewLinkActions from "./view-link-actions";
 import ViewAccessPanel from "./view-access-panel";
+import ViewShareOptions from "./view-share-options";
 import type { OwnerView } from "@/src/types/view";
 import { getThemeLabel } from "@/src/lib/view-themes";
 import type { ViewToast } from "@/src/features/owner/views/types";
@@ -128,6 +129,14 @@ export default function ViewDetailModal(props: ViewDetailModalProps) {
                         ? "Cần cấp quyền hoặc tạo link chia sẻ riêng để người khác truy cập."
                         : "Ai có link đều có thể xem."}
                     </p>
+                    <ViewShareOptions
+                      key={view.id}
+                      viewId={view.id}
+                      url={url}
+                      name={view.name}
+                      isPublic={view.accessMode === "public"}
+                      onToast={props.onToast}
+                    />
                   </>
                 ) : (
                   <p className={styles.help}>Xuất bản để có link truy cập.</p>

@@ -4,6 +4,7 @@
 
 import { useSession } from "next-auth/react";
 import EditableViewGrid from "./editable-view-grid";
+import ViewShareDialog from "./view-share-dialog";
 import ViewerShell from "@/src/components/layouts/viewer-shell";
 import SharedViewRender, {
   type ReloadMode,
@@ -14,14 +15,22 @@ import type { ThemePreset } from "@/src/types/view";
 import { getThemePreset } from "@/src/lib/view-themes";
 import { readLocalStorage, writeLocalStorage } from "@/src/lib/browser-storage";
 import AppLink from "@/src/components/app-link";
-import { WarningIcon } from "@/src/components/common/icons";
+import { ShareIcon, WarningIcon } from "@/src/components/common/icons";
 import { SharedButton } from "@/src/components/share";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./published-view.module.css";
+import type { ViewPresentation } from "@/src/lib/view-presentation";
+import { VIEW_REFRESH_SECONDS } from "@/src/lib/view-presentation";
+import { usePageVisibility } from "@/src/hooks/viewer/use-page-visibility";
+import { useSnapshotPolling } from "@/src/hooks/viewer/use-snapshot-polling";
+import { useViewPresence } from "@/src/hooks/viewer/use-view-presence";
 
 type PublishedViewPageProps = {
   slug: string;
   shareToken?: string;
+  presentation?: ViewPresentation;
+  embed?: boolean;
+  autoSize?: boolean;
 };
 
 const MIN_REFRESH_INTERVAL_SECONDS = 10;
@@ -64,12 +73,21 @@ function formatDateTime(dateTime: string | null | undefined) {
   }).format(parsed);
 }
 
-function LoadingState() {
+function LoadingState({
+  compact = false,
+  embed = false,
+  autoSize = false,
+}: {
+  compact?: boolean;
+  embed?: boolean;
+  autoSize?: boolean;
+}) {
   return (
-    <ViewerShell>
+    <ViewerShell compact={compact} embed={embed} autoSize={autoSize}>
       <div
         className={styles.view}
         role="status"
+        data-embed-state
         aria-label="Đang tải view"
         aria-busy="true"
       >
@@ -101,10 +119,16 @@ function ErrorState({
   status,
   isRetrying,
   onRetry,
+  compact = false,
+  embed = false,
+  autoSize = false,
 }: {
   status?: number;
   isRetrying: boolean;
   onRetry?: () => void;
+  compact?: boolean;
+  embed?: boolean;
+  autoSize?: boolean;
 }) {
   const title =
     status === 401 || status === 403
@@ -116,8 +140,8 @@ function ErrorState({
           : "Không thể tải view. Vui lòng thử lại sau.";
 
   return (
-    <ViewerShell>
-      <div className={styles.error} role="alert">
+    <ViewerShell compact={compact} embed={embed} autoSize={autoSize}>
+      <div className={styles.error} role="alert" data-embed-state>
         <span className={styles.stateIcon}>
           <WarningIcon />
         </span>
@@ -158,10 +182,15 @@ function getStorageKeys(slug: string) {
 export default function PublishedViewPage({
   slug,
   shareToken,
+  presentation = {},
+  embed = false,
+  autoSize = false,
 }: PublishedViewPageProps) {
   const { data: session } = useSession();
   const [editingView, setEditingView] = useState<string | null>(null);
-  const publishedViewQuery = usePublishedView(slug, shareToken);
+  const [shareOpen, setShareOpen] = useState(false);
+  const visible = usePageVisibility();
+  const publishedViewQuery = usePublishedView(slug, shareToken, embed);
   const { refetch } = publishedViewQuery;
   const exitEditing = useCallback(() => setEditingView(null), []);
   const refreshAfterEditing = useCallback(() => {
@@ -171,11 +200,12 @@ export default function PublishedViewPage({
     slug: string;
     preset: ThemePreset;
   } | null>(null);
-  const [reloadMode, setReloadMode] = useState<ReloadMode>("manual");
-  const [reloadIntervalSeconds, setReloadIntervalSeconds] = useState(
-    DEFAULT_INTERVAL_SECONDS,
+  const [reloadMode, setReloadMode] = useState<ReloadMode>(
+    presentation.refresh ? "auto" : "manual",
   );
-  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [reloadIntervalSeconds, setReloadIntervalSeconds] = useState(
+    presentation.refresh ?? DEFAULT_INTERVAL_SECONDS,
+  );
   const [blockedSnapshot, setBlockedSnapshot] = useState<{
     slug: string;
     shareToken?: string;
@@ -215,17 +245,20 @@ export default function PublishedViewPage({
     const storedMode = readLocalStorage(keys.mode);
     const storedInterval = Number(readLocalStorage(keys.interval));
 
-    if (storedMode === "manual" || storedMode === "auto") {
+    if (
+      presentation.refresh === undefined &&
+      (storedMode === "manual" || storedMode === "auto")
+    ) {
       setReloadMode(storedMode);
     }
 
     if (
-      Number.isFinite(storedInterval) &&
-      storedInterval >= MIN_REFRESH_INTERVAL_SECONDS
+      presentation.refresh === undefined &&
+      VIEW_REFRESH_SECONDS.some((value) => value === storedInterval)
     ) {
       setReloadIntervalSeconds(storedInterval);
     }
-  }, [slug]);
+  }, [slug, presentation.refresh]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -233,8 +266,9 @@ export default function PublishedViewPage({
     }
 
     const keys = getStorageKeys(slug);
-    writeLocalStorage(keys.mode, reloadMode);
-  }, [reloadMode, slug]);
+    if (presentation.refresh === undefined)
+      writeLocalStorage(keys.mode, reloadMode);
+  }, [reloadMode, slug, presentation.refresh]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -242,51 +276,54 @@ export default function PublishedViewPage({
     }
 
     const keys = getStorageKeys(slug);
-    writeLocalStorage(keys.interval, String(reloadIntervalSeconds));
-  }, [reloadIntervalSeconds, slug]);
+    if (presentation.refresh === undefined)
+      writeLocalStorage(keys.interval, String(reloadIntervalSeconds));
+  }, [reloadIntervalSeconds, slug, presentation.refresh]);
 
   const safeInterval = useMemo(
     () => Math.max(MIN_REFRESH_INTERVAL_SECONDS, reloadIntervalSeconds),
     [reloadIntervalSeconds],
   );
 
-  useEffect(() => {
-    if (reloadMode !== "auto") {
-      setRemainingSeconds(null);
-      return;
-    }
-
-    setRemainingSeconds(safeInterval);
-
-    const timer = window.setInterval(() => {
-      setRemainingSeconds((previous) => {
-        const nextValue = (previous ?? safeInterval) - 1;
-
-        if (nextValue <= 0) {
-          void refetch();
-          return safeInterval;
-        }
-
-        return nextValue;
-      });
-    }, 1_000);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [refetch, reloadMode, safeInterval]);
-
-  if (publishedViewQuery.isPending) {
-    return <LoadingState />;
-  }
-
   const isSnapshotBlocked =
     blockedSnapshot?.slug === slug &&
     blockedSnapshot.shareToken === shareToken &&
     blockedSnapshot.updatedAt === publishedViewQuery.dataUpdatedAt;
 
+  const accessGranted =
+    hasCachedData &&
+    !isSnapshotBlocked &&
+    (!publishedViewQuery.isError || canRetry);
+  const { reload, remainingSeconds } = useSnapshotPolling(
+    refetch,
+    reloadMode === "auto",
+    safeInterval,
+    visible,
+    accessGranted && !editingView,
+  );
+  const finishSourceSync = useCallback(() => {
+    void reload();
+  }, [reload]);
+  const viewerCount = useViewPresence(
+    slug,
+    accessGranted,
+    visible,
+    shareToken,
+    embed,
+    finishSourceSync,
+  );
+
+  if (publishedViewQuery.isPending)
+    return (
+      <LoadingState
+        compact={presentation.hideBar}
+        embed={embed}
+        autoSize={autoSize}
+      />
+    );
+
   function retry() {
-    void refetch({ cancelRefetch: false });
+    void reload();
   }
 
   if (
@@ -298,20 +335,29 @@ export default function PublishedViewPage({
         status={errorStatus}
         isRetrying={publishedViewQuery.isFetching}
         onRetry={canRetry || errorStatus === 409 ? retry : undefined}
+        compact={presentation.hideBar}
+        embed={embed}
+        autoSize={autoSize}
       />
     );
   }
 
   const { view, snapshot } = publishedViewQuery.data;
+  const canShare =
+    !embed && !presentation.hideBar && view.accessMode === "public";
   const ownerTheme = getThemePreset(view.themeOverrideJson);
   const activeTheme = view.allowThemeSwitch
     ? themeSelection?.slug === slug
       ? themeSelection.preset
-      : ownerTheme
+      : (presentation.theme ?? ownerTheme)
     : ownerTheme;
 
   return (
-    <ViewerShell>
+    <ViewerShell
+      compact={presentation.hideBar}
+      embed={embed}
+      autoSize={autoSize}
+    >
       <div className={styles.view}>
         {publishedViewQuery.isError ? (
           <div
@@ -334,7 +380,22 @@ export default function PublishedViewPage({
           </div>
         ) : null}
         <SharedViewRender
+          tableMaxHeightClassName={embed ? "" : undefined}
+          headerActions={
+            canShare ? (
+              <SharedButton
+                variant="outlined"
+                aria-haspopup="dialog"
+                onClick={() => setShareOpen(true)}
+              >
+                <ShareIcon className="h-4 w-4" />
+                Chia sẻ
+              </SharedButton>
+            ) : undefined
+          }
           actions={
+            !embed &&
+            !presentation.hideBar &&
             publishedViewQuery.data.capabilities?.canEdit &&
             editingView !== view.id ? (
               <SharedButton onClick={() => setEditingView(view.id)}>
@@ -343,6 +404,8 @@ export default function PublishedViewPage({
             ) : undefined
           }
           allowThemeSwitch={view.allowThemeSwitch}
+          hideBar={presentation.hideBar}
+          viewerCount={viewerCount}
           emptyTitle="Chưa có dữ liệu để hiển thị"
           headers={snapshot?.headers ?? []}
           gridLayout={snapshot?.gridLayout}
@@ -355,7 +418,7 @@ export default function PublishedViewPage({
             )
           }
           onReload={() => {
-            void refetch();
+            void reload();
           }}
           onReloadModeChange={setReloadMode}
           onThemeChange={(preset) => setThemeSelection({ slug, preset })}
@@ -369,7 +432,9 @@ export default function PublishedViewPage({
             snapshot?.fetchedAt ?? view.lastPublishedAt,
           )}
         >
-          {publishedViewQuery.data.capabilities?.canEdit &&
+          {!embed &&
+          !presentation.hideBar &&
+          publishedViewQuery.data.capabilities?.canEdit &&
           editingView === view.id ? (
             <EditableViewGrid
               key={`${view.id}:${session?.user.id ?? "anonymous"}`}
@@ -381,6 +446,19 @@ export default function PublishedViewPage({
             />
           ) : undefined}
         </SharedViewRender>
+        {canShare && shareOpen ? (
+          <ViewShareDialog
+            url={`/v/${encodeURIComponent(view.slug)}`}
+            name={view.name}
+            allowThemeSwitch={view.allowThemeSwitch}
+            initialPresentation={{
+              theme: view.allowThemeSwitch ? activeTheme : undefined,
+              refresh: reloadMode === "auto" ? safeInterval : 0,
+              hideBar: true,
+            }}
+            onClose={() => setShareOpen(false)}
+          />
+        ) : null}
       </div>
     </ViewerShell>
   );

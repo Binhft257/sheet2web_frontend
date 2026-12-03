@@ -141,6 +141,8 @@ export type PublishedViewSnapshot = {
 };
 
 export type PublishedView = {
+  /** Validator is scoped to this query's identity; never persisted to browser storage. */
+  etag?: string;
   capabilities?: { role: "owner" | "editor" | "viewer"; canEdit: boolean };
   view: PublishedViewInfo;
   snapshot: PublishedViewSnapshot | null;

@@ -84,14 +84,17 @@ function LegacyViewerTable({
     <div
       className={`overflow-hidden border ${styles.tablePanel} ${theme.wrapper}`}
       data-theme={themePreset}
+      data-embed-table
     >
       <div
         className={`${styles.tableViewport} ${tableMaxHeightClassName} overflow-auto`}
         role="region"
+        data-embed-viewport
         tabIndex={0}
         aria-label="Bảng dữ liệu, có thể cuộn ngang và dọc"
       >
         <table
+          data-embed-grid
           className={`w-full text-left ${theme.table}`}
           style={{
             minWidth: `${Math.max(760, normalizedHeaders.length * 180)}px`,

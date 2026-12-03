@@ -187,15 +187,6 @@ function EditableViewGrid({
             </SharedButton>
           </div>
         </div>
-        <details className="mt-2 text-sm text-muted">
-          <summary className="cursor-pointer hover:text-ink">
-            Các ô chỉ đọc
-          </summary>
-          <p className="ui-field-help">
-            Ô công thức, ngày/giờ, hộp kiểm và vùng bảo vệ không thể chỉnh sửa.
-          </p>
-        </details>
-
         <p className="mt-3 text-sm text-ink" role="status" aria-live="polite">
           {editor.state.message ??
             (editor.busy

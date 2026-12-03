@@ -97,49 +97,49 @@ export default function SignUpForm() {
   const router = useRouter();
   const allowCleanupRef = useRef(false);
   const [values, setValues] = useState<SignUpValues>(initialValues);
+  const [draftReady, setDraftReady] = useState(false);
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- Restore browser storage before enabling draft persistence. */
   useEffect(() => {
     if (typeof window === "undefined") {
       return;
     }
 
     const rawDraft = window.sessionStorage.getItem(SIGN_UP_DRAFT_KEY);
-    if (!rawDraft) {
-      return;
-    }
-
     try {
-      const parsedDraft = JSON.parse(rawDraft) as Partial<SignUpValues>;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore the existing browser draft on mount.
+      const parsedDraft = rawDraft
+        ? (JSON.parse(rawDraft) as Partial<SignUpValues>)
+        : {};
       setValues((previous) => ({
         ...previous,
         fullName:
           typeof parsedDraft.fullName === "string" ? parsedDraft.fullName : "",
         email: typeof parsedDraft.email === "string" ? parsedDraft.email : "",
-        password:
-          typeof parsedDraft.password === "string" ? parsedDraft.password : "",
-        confirmPassword:
-          typeof parsedDraft.confirmPassword === "string"
-            ? parsedDraft.confirmPassword
-            : "",
-        terms:
-          typeof parsedDraft.terms === "boolean" ? parsedDraft.terms : false,
+        password: "",
+        confirmPassword: "",
+        terms: false,
       }));
     } catch {
       window.sessionStorage.removeItem(SIGN_UP_DRAFT_KEY);
+    } finally {
+      setDraftReady(true);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (!draftReady) {
       return;
     }
 
-    window.sessionStorage.setItem(SIGN_UP_DRAFT_KEY, JSON.stringify(values));
-  }, [values]);
+    window.sessionStorage.setItem(
+      SIGN_UP_DRAFT_KEY,
+      JSON.stringify({ fullName: values.fullName, email: values.email }),
+    );
+  }, [draftReady, values.fullName, values.email]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -386,11 +386,21 @@ export default function SignUpForm() {
             />
             <span>
               Tôi đồng ý với{" "}
-              <a className={styles.link} href="#">
+              <a
+                className={styles.link}
+                href={appPath("/terms")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Điều khoản dịch vụ
               </a>{" "}
               và{" "}
-              <a className={styles.link} href="#">
+              <a
+                className={styles.link}
+                href={appPath("/privacy")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Chính sách bảo mật
               </a>
               .

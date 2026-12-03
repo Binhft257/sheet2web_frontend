@@ -4,6 +4,7 @@ import { SharedButton } from "@/src/components/share";
 import { ViewAccessBadge } from "@/src/components/owner/views/view-badges";
 import ViewLinkActions from "@/src/components/owner/views/view-link-actions";
 import ViewAccessPanel from "@/src/components/owner/views/view-access-panel";
+import ViewShareOptions from "@/src/components/owner/views/view-share-options";
 import type { ViewPublication } from "@/src/features/owner/views/wizard-types";
 import type { ViewToast } from "@/src/features/owner/views/types";
 import styles from "./wizard-complete.module.css";
@@ -69,6 +70,13 @@ export default function WizardCompleteStep({
             : "Ai có link đều có thể xem."}
         </p>
       </div>
+      <ViewShareOptions
+        viewId={publication.viewId}
+        url={publication.url}
+        name={publication.name}
+        isPublic={!isPrivate}
+        onToast={onToast}
+      />
       <section
         className={styles.accessSection}
         aria-labelledby="publish-access-title"

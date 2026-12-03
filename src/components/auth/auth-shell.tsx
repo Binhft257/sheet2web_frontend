@@ -1,5 +1,6 @@
 ﻿import type { ReactNode } from "react";
 import BrandMark from "@/src/components/common/brand-mark";
+import LegalLinks from "@/src/components/legal/legal-links";
 import styles from "./auth.module.css";
 
 type AuthShellProps = {
@@ -30,6 +31,7 @@ export default function AuthShell({
           {children}
           {footer ? <div className={styles.footer}>{footer}</div> : null}
         </section>
+        <LegalLinks />
       </div>
     </main>
   );
