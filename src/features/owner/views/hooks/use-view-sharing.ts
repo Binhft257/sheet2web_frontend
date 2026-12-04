@@ -1,7 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import useViewEditingConnection from "./use-view-editing-connection";
 import {
   addViewPermissionByEmail,
   createShareToken,
@@ -34,8 +35,11 @@ export default function useViewSharing(
 ) {
   const queryClient = useQueryClient();
   const confirmation = useConfirmDialog();
+  const editingConnection = useViewEditingConnection(view?.id ?? null);
+  const permissionBusy = useRef(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"viewer" | "editor">("viewer");
+  const [editingRequested, setEditingRequested] = useState(false);
   const [tokenName, setTokenName] = useState("");
   const [tokenExpiresAt, setTokenExpiresAt] = useState("");
   const [createdTokenUrl, setCreatedTokenUrl] = useState<string | null>(null);
@@ -61,14 +65,21 @@ export default function useViewSharing(
     enabled: enabled && isPublished && isPrivate,
   });
   const addPermissionMutation = useMutation({
-    mutationFn: (nextEmail: string) =>
-      addViewPermissionByEmail(view?.id ?? "", nextEmail, role),
-    onSuccess: async () => {
+    mutationFn: ({
+      email,
+      role,
+    }: {
+      email: string;
+      role: "viewer" | "editor";
+    }) => addViewPermissionByEmail(view?.id ?? "", email, role),
+    onSuccess: async (_, variables) => {
       setEmail("");
       onToast({
         type: "success",
         message:
-          role === "editor" ? "Đã cấp quyền sửa dữ liệu." : "Đã cấp quyền xem.",
+          variables.role === "editor"
+            ? "Đã cấp quyền sửa dữ liệu."
+            : "Đã cấp quyền xem.",
       });
       await queryClient.invalidateQueries({
         queryKey: ["views", "permissions", view?.id],
@@ -149,8 +160,30 @@ export default function useViewSharing(
       return;
     }
 
-    // onError provides feedback; consume the rejection from the form submission.
-    await addPermissionMutation.mutateAsync(nextEmail).catch(() => undefined);
+    if (permissionBusy.current || editingConnection.isPending) return;
+    permissionBusy.current = true;
+    try {
+      if (role === "editor" && !(await editingConnection.ensureReady())) return;
+      await addPermissionMutation
+        .mutateAsync({ email: nextEmail, role })
+        .catch(() => undefined);
+    } finally {
+      permissionBusy.current = false;
+    }
+  }
+
+  async function handleUpdatePermission(id: string, role: "viewer" | "editor") {
+    if (permissionBusy.current || editingConnection.isPending) return;
+    permissionBusy.current = true;
+    try {
+      if (role === "editor") setEditingRequested(true);
+      if (role === "editor" && !(await editingConnection.ensureReady())) return;
+      await updatePermissionMutation
+        .mutateAsync({ id, role })
+        .catch(() => undefined);
+    } finally {
+      permissionBusy.current = false;
+    }
   }
 
   function getShareTokenUrl(token: ViewShareToken) {
@@ -236,8 +269,14 @@ export default function useViewSharing(
     setEmail,
     role,
     setRole,
-    updatePermission: (id: string, role: "viewer" | "editor") =>
-      updatePermissionMutation.mutate({ id, role }),
+    editingConnection,
+    editingRequested,
+    notifyEditingConnected: () =>
+      onToast({
+        type: "success",
+        message: "Đã kết nối Google cho nguồn dữ liệu.",
+      }),
+    updatePermission: handleUpdatePermission,
     updatingPermissionId: updatePermissionMutation.isPending
       ? updatePermissionMutation.variables?.id
       : null,
@@ -253,7 +292,8 @@ export default function useViewSharing(
     isPrivate,
     permissionsQuery,
     shareTokensQuery,
-    addPermissionPending: addPermissionMutation.isPending,
+    addPermissionPending:
+      addPermissionMutation.isPending || editingConnection.isPending,
     removePermissionPending: removePermissionMutation.isPending,
     createTokenPending: createTokenMutation.isPending,
     revokeTokenPending: revokeTokenMutation.isPending,

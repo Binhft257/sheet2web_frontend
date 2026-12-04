@@ -7,6 +7,7 @@ import {
   getPermissionUserName,
 } from "@/src/features/owner/views/view-utils";
 import type { ViewSharingState } from "@/src/features/owner/views/hooks/use-view-sharing";
+import ViewEditingConnection from "./view-editing-connection";
 
 export default function ViewPermissionsPanel({
   sharing,
@@ -24,6 +25,7 @@ export default function ViewPermissionsPanel({
           <input
             className="ui-form-control"
             id="view-permission-email"
+            disabled={sharing.addPermissionPending}
             onChange={(event) => sharing.setEmail(event.target.value)}
             placeholder="user@example.com"
             type="email"
@@ -41,15 +43,26 @@ export default function ViewPermissionsPanel({
             <option value="viewer">Chỉ xem</option>
             <option value="editor">Được sửa</option>
           </select>
-          <SharedButton disabled={sharing.addPermissionPending} type="submit">
-            Cấp quyền
+          <SharedButton
+            disabled={
+              sharing.addPermissionPending ||
+              (sharing.role === "editor" &&
+                (sharing.editingConnection.loading ||
+                  sharing.editingConnection.queryError ||
+                  !sharing.editingConnection.configured))
+            }
+            type="submit"
+          >
+            {sharing.addPermissionPending
+              ? "Đang xử lý..."
+              : sharing.role === "editor" && !sharing.editingConnection.ready
+                ? "Kết nối và cấp quyền"
+                : "Cấp quyền"}
           </SharedButton>
         </div>
       </form>
-      <p className="ui-field-help">
-        Người được mời cần đăng nhập đúng email. Quyền sửa cho phép lưu vào
-        Google Sheets.
-      </p>
+      <p className="ui-field-help">Người được mời cần đăng nhập đúng email.</p>
+      <ViewEditingConnection sharing={sharing} />
       <section aria-label="Người được cấp quyền">
         <h3 className="ui-subsection-title">Người có quyền truy cập</h3>
         <QueryFeedback
@@ -88,6 +101,7 @@ export default function ViewPermissionsPanel({
                   value={permission.role === "editor" ? "editor" : "viewer"}
                   disabled={
                     sharing.updatingPermissionId === permission.id ||
+                    sharing.addPermissionPending ||
                     sharing.removePermissionPending
                   }
                   onChange={(event) =>
@@ -104,7 +118,10 @@ export default function ViewPermissionsPanel({
                   className="ui-danger-subtle"
                   size="sm"
                   variant="danger"
-                  disabled={sharing.removePermissionPending}
+                  disabled={
+                    sharing.removePermissionPending ||
+                    sharing.addPermissionPending
+                  }
                   onClick={() => sharing.handleRemovePermission(permission.id)}
                 >
                   Gỡ quyền

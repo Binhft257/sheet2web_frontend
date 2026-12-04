@@ -154,7 +154,11 @@ export default function ViewDetailModal(props: ViewDetailModalProps) {
                     <ChevronRightIcon />
                   </summary>
                   {accessLoaded ? (
-                    <ViewAccessPanel view={view} onToast={props.onToast} />
+                    <ViewAccessPanel
+                      key={view.id}
+                      view={view}
+                      onToast={props.onToast}
+                    />
                   ) : null}
                 </details>
               ) : null}
